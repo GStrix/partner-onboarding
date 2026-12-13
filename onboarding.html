@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src https://telegram.org 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:;" />
+  <title>Согласование анкеты обменника</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: var(--tg-theme-bg-color, #ffffff);
+      --bg-sec: var(--tg-theme-secondary-bg-color, #f4f5f7);
+      --card: var(--tg-theme-section-bg-color, #ffffff);
+      --text: var(--tg-theme-text-color, #181a1f);
+      --hint: var(--tg-theme-hint-color, #6b7280);
+      --link: var(--tg-theme-link-color, #2481cc);
+      --btn: var(--tg-theme-button-color, #2481cc);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+      --accent: var(--tg-theme-accent-text-color, #1a73e8);
+      --ok-bg: rgba(22, 163, 74, 0.14);
+      --ok-fg: #15803d;
+      --warn-bg: rgba(217, 119, 6, 0.16);
+      --warn-fg: #b45309;
+      --err-bg: rgba(220, 38, 38, 0.14);
+      --err-fg: #b91c1c;
+      --border: rgba(128, 128, 128, 0.22);
+      --radius: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--tg-theme-bg-color, #17212b);
+        --bg-sec: var(--tg-theme-secondary-bg-color, #0e1621);
+        --card: var(--tg-theme-section-bg-color, #1f2c3a);
+        --text: var(--tg-theme-text-color, #f5f5f5);
+        --hint: var(--tg-theme-hint-color, #94a3b8);
+        --ok-fg: #4ade80;
+        --warn-fg: #fbbf24;
+        --err-fg: #f87171;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px 14px 96px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-sec);
+      color: var(--text);
+      line-height: 1.42;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .hero h1 { margin: 0 0 6px; font-size: 19px; line-height: 1.25; }
+    .hero-meta { font-size: 13px; color: var(--hint); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-sec); color: var(--text); border: 1px solid var(--border);
+    }
+    .pill-ok { background: var(--ok-bg); color: var(--ok-fg); border-color: transparent; }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: transparent; }
+    .section-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin: 18px 2px 10px;
+    }
+    .section-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      margin-bottom: 10px;
+    }
+    .card.edited { border-color: var(--accent); }
+    .card.invalid { border-color: var(--err-fg); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .card-title { font-size: 14px; font-weight: 600; }
+    .card-val { font-size: 15px; font-weight: 700; margin-top: 4px; word-break: break-word; }
+    .card-hint { font-size: 12px; color: var(--hint); margin-top: 4px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .btn-ghost {
+      border: 1px solid var(--border); background: var(--bg-sec); color: var(--link);
+      border-radius: 10px; padding: 6px 11px; font-size: 13px; font-weight: 600;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .btn-primary {
+      width: 100%; border: none; border-radius: 12px; padding: 13px 16px;
+      background: var(--btn); color: var(--btn-text); font-size: 15px; font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      border: 1px solid var(--border); background: var(--bg-sec); color: var(--text);
+      border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: background 0.12s ease;
+    }
+    .chip.active { background: var(--btn); color: var(--btn-text); border-color: transparent; }
+    .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+    input[type="text"], input[type="number"], input[type="time"] {
+      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 14px;
+    }
+    .time-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 8px; }
+    .status-box {
+      border-radius: var(--radius); padding: 12px 14px; margin-top: 12px; font-size: 13px;
+      border: 1px solid var(--border); background: var(--card);
+    }
+    .status-box.ok { background: var(--ok-bg); color: var(--ok-fg); border-color: transparent; }
+    .status-box.err { background: var(--err-bg); color: var(--err-fg); border-color: transparent; }
+    .footer-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      background: var(--card); border-top: 1px solid var(--border);
+    }
+    .footer-inner { max-width: 680px; margin: 0 auto; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app"></div>
+  <div class="footer-bar" id="fallbackFooter">
+    <div class="footer-inner">
+      <button type="button" class="btn-primary" id="fallbackSubmitBtn">Подтвердить и отправить анкету</button>
+    </div>
+  </div>
+  <script>
+  (function () {
+    'use strict';
+    var META = {"schema":"exchanger-onboarding-miniapp-submit/v1","maxSendDataBytes":4096,"speedModes":["fast_auto","fast_semiauto","manual_calm"],"flowModes":["both","crypto_to_fiat_only","fiat_to_crypto_only","crypto_only"],"cashModes":["none","cash_and_noncash","cash_only"],"tzChoices":[{"v":"Europe/Moscow","l":"Московское время (МСК, UTC+3)"},{"v":"Europe/Kiev","l":"Киев (UTC+2)"},{"v":"Asia/Almaty","l":"Алматы / Астана (UTC+5)"},{"v":"Europe/Warsaw","l":"Центральная Европа (UTC+1)"},{"v":"Asia/Dubai","l":"Дубай (UTC+4)"},{"v":"UTC","l":"Всемирное время (UTC)"}],"countryChoices":[{"v":"RU","l":"Россия (рубли)"},{"v":"KZ","l":"Казахстан (тенге)"},{"v":"UA","l":"Украина (гривны)"},{"v":"BY","l":"Беларусь"},{"v":"EU","l":"Европа (евро)"},{"v":"US","l":"США (доллары)"},{"v":"AE","l":"ОАЭ (дирхамы)"},{"v":"TR","l":"Турция (лиры)"},{"v":"CIS","l":"Страны СНГ"},{"v":"INTL","l":"Международные переводы"}],"extraCountryLabels":{"GE":"Грузия","AM":"Армения","AZ":"Азербайджан","UZ":"Узбекистан","GB":"Великобритания"},"railChoices":[{"v":"sbp","l":"СБП"},{"v":"card_ru","l":"Карты банков РФ"},{"v":"bank_transfer_ru","l":"Перевод по счёту РФ"},{"v":"card_ua","l":"Карты банков Украины"},{"v":"card_kz","l":"Карты банков Казахстана"},{"v":"card_intl","l":"Зарубежные карты"},{"v":"sepa","l":"Перевод в евро (SEPA)"},{"v":"swift","l":"Международный перевод (SWIFT)"},{"v":"cash","l":"Наличные"},{"v":"qr","l":"Наличные по QR в банкомате"}],"speedChoices":[{"v":"fast_auto","l":"Очень быстро, автоматически (5–10 минут)"},{"v":"fast_semiauto","l":"Быстро, с участием оператора (5–15 минут)"},{"v":"manual_calm","l":"Спокойно, вручную оператором (20–60 минут)"}],"flowChoices":[{"v":"both","l":"Покупка и продажа криптовалюты за обычные деньги"},{"v":"crypto_to_fiat_only","l":"Только продажа криптовалюты (выплата на карту / СБП)"},{"v":"fiat_to_crypto_only","l":"Только покупка криптовалюты"},{"v":"crypto_only","l":"Только обмен одной криптовалюты на другую"}],"cashChoices":[{"v":"none","l":"Нет наличных"},{"v":"cash_and_noncash","l":"Наличные и безнал"},{"v":"cash_only","l":"Только наличные"}],"ageChoices":[{"v":3,"l":"Меньше полугода","display":"Меньше полугода"},{"v":6,"l":"Около полугода","display":"Около полугода"},{"v":12,"l":"Около 1 года","display":"1 год"},{"v":24,"l":"Около 2 лет","display":"2 года"},{"v":48,"l":"Более 3–4 лет","display":"Более 3–4 лет"}],"fields":{"speed_mode":{"block":1,"labelRu":"Как быстро обычно проходит заявка","hintRu":"Выберите обычный темп обмена и участие оператора."},"manual_chat_required":{"block":1,"labelRu":"Нужно ли клиенту писать оператору в чат после оплаты","hintRu":"Отметьте «Да», если без сообщения в поддержку обычная заявка не завершается."},"timezone":{"block":2,"labelRu":"Часовой пояс работы обменника"},"weekday_hours":{"block":2,"labelRu":"Часы работы в будние дни","hintRu":"Например: 09:00–23:00 (если круглосуточно: 00:00–24:00)."},"works_night_24_7":{"block":2,"labelRu":"Работаете круглосуточно 24/7 (без ночного перерыва)"},"works_early_morning":{"block":2,"labelRu":"Работаете рано утром (с 06:00 до 09:00)"},"weekend_open":{"block":2,"labelRu":"Работаете в субботу и воскресенье"},"weekend_hours":{"block":2,"labelRu":"Часы работы в выходные дни"},"fiat_countries":{"block":3,"labelRu":"С валютами и банками каких стран работаете"},"fiat_rails":{"block":3,"labelRu":"Способы перевода и получения денег"},"sbp_only_no_cards":{"block":3,"labelRu":"Работаете строго только через СБП (слово «карта» в отзывах не используем)","hintRu":"Выберите «Да», если в отзывах нельзя упоминать переводы на банковские карты."},"allow_foreign_fiat_on_ru":{"block":3,"labelRu":"Можно упоминать переводы в долларах, евро и зарубежные банки"},"allow_cis_foreign_fiat":{"block":3,"labelRu":"Можно упоминать переводы и карты стран СНГ (тенге, белорусский рубль и др.)"},"allow_sepa_eur_on_ru":{"block":3,"labelRu":"Работаете с европейскими банковскими переводами в евро (SEPA)"},"no_ru_rf_rub_mention":{"block":3,"labelRu":"Не упоминать рубли и российские банки"},"forbidden_banks_or_psps":{"block":3,"labelRu":"Какие банки упоминать НЕ нужно","hintRu":"Напишите через запятую (например: сбер, тинькофф) или оставьте поле пустым."},"flow_mode":{"block":4,"labelRu":"В какую сторону проводите обмены"},"crypto_involved":{"block":4,"labelRu":"Работаете с криптовалютой"},"crypto_to_crypto_supported":{"block":4,"labelRu":"Есть прямой обмен одной криптовалюты на другую (без обычных валют)"},"altcoin_supported":{"block":4,"labelRu":"Можно упоминать другие популярные монеты помимо BTC и USDT"},"memo_tag_coin_supported":{"block":4,"labelRu":"Работаете с монетами, где нужен комментарий или тег к переводу (TON, XRP, XLM)"},"supported_coins":{"block":4,"labelRu":"Основные монеты на вашем сайте"},"low_min_amount":{"block":5,"labelRu":"Принимаете небольшие суммы обмена (от пары тысяч рублей)"},"cash_mode":{"block":6,"labelRu":"Работа с наличными (в офисе или с курьером)"},"cash_cities_allowed":{"block":6,"labelRu":"Можно называть города выдачи наличных"},"atm_qr_supported":{"block":6,"labelRu":"Выдача или приём наличных по QR-коду в банкомате"},"service_age_months":{"block":7,"labelRu":"Как давно работает ваш обменник","hintRu":"Помогает подобрать верный тон: для опытных обменников можно упоминать долгую работу."},"bonus_program_active":{"block":7,"labelRu":"Есть скидки, бонусы или кэшбэк для клиентов"},"allow_closing_paren_smileys":{"block":7,"labelRu":"Допустим живой разговорный тон (например, скобка-улыбка «)» в конце отзыва)"},"banned_topics_stems":{"block":7,"labelRu":"Слова или темы, которые не стоит упоминать в отзывах","hintRu":"Напишите через запятую или оставьте поле пустым."}}};
+    var PINNED_SUBMIT_ORIGIN = null;
+    var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+    // telegram-web-app.js still defines window.Telegram.WebApp in regular desktop/mobile browsers
+    // with platform="unknown" and empty initData; gate Telegram-only controls on real container presence.
+    var isInTelegram = Boolean(
+      tg && (
+        (typeof tg.platform === 'string' && tg.platform !== '' && tg.platform !== 'unknown')
+        || (typeof tg.initData === 'string' && tg.initData.length > 0)
+      )
+    );
+    if (isInTelegram) {
+      try { tg.ready(); tg.expand(); } catch (_) {}
+    }
+
+    function hasOwn(obj, key) {
+      return Boolean(obj && Object.prototype.hasOwnProperty.call(obj, key));
+    }
+
+    var TIMEZONE_CHOICES = META.tzChoices;
+    var COUNTRY_CHOICES = META.countryChoices;
+    var EXTRA_COUNTRY_LABELS = META.extraCountryLabels;
+    var RAIL_CHOICES = META.railChoices;
+    var SPEED_CHOICES = META.speedChoices;
+    var FLOW_CHOICES = META.flowChoices;
+    var CASH_CHOICES = META.cashChoices;
+    var AGE_CHOICES = META.ageChoices;
+    var CARD_RAIL_SET = { card_ru: 1, card_ua: 1, card_kz: 1, card_intl: 1 };
+    var FIAT_ONLY_FIELDS = [
+      'fiat_countries', 'fiat_rails', 'sbp_only_no_cards', 'allow_foreign_fiat_on_ru',
+      'allow_cis_foreign_fiat', 'allow_sepa_eur_on_ru', 'cash_mode', 'cash_cities_allowed', 'atm_qr_supported'
+    ];
+    var REQUIRED_FIAT_FIELDS = [
+      'fiat_countries', 'sbp_only_no_cards', 'allow_foreign_fiat_on_ru',
+      'allow_cis_foreign_fiat', 'allow_sepa_eur_on_ru', 'cash_mode', 'atm_qr_supported'
+    ];
+    var COIN_CHOICES = ['USDT', 'BTC', 'ETH', 'LTC', 'TRX', 'TON', 'XRP', 'SOL', 'USDC', 'BNB'];
+    var BOOL_FIELDS = Object.assign(Object.create(null), {
+      manual_chat_required: 1, works_night_24_7: 1, works_early_morning: 1, weekend_open: 1,
+      sbp_only_no_cards: 1, allow_foreign_fiat_on_ru: 1, allow_cis_foreign_fiat: 1,
+      allow_sepa_eur_on_ru: 1, no_ru_rf_rub_mention: 1, crypto_involved: 1,
+      crypto_to_crypto_supported: 1, altcoin_supported: 1, memo_tag_coin_supported: 1,
+      low_min_amount: 1, cash_cities_allowed: 1, atm_qr_supported: 1,
+      bonus_program_active: 1, allow_closing_paren_smileys: 1
+    });
+
+    function el(tag, attrs, text) {
+      var node = document.createElement(tag);
+      if (attrs) {
+        Object.keys(attrs).forEach(function (k) {
+          if (k === 'className') node.className = attrs[k];
+          else if (k === 'type') node.type = attrs[k];
+          else if (k === 'value') node.value = attrs[k];
+          else if (k === 'placeholder') node.placeholder = attrs[k];
+          else node.setAttribute(k, attrs[k]);
+        });
+      }
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+
+    function decodeBase64UrlJson(b64u) {
+      if (!b64u || !/^[A-Za-z0-9_-]+$/.test(b64u)) return null;
+      var padded = b64u.replace(/-/g, '+').replace(/_/g, '/');
+      while (padded.length % 4 !== 0) padded += '=';
+      try {
+        var bin = atob(padded);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+        var decoded = new TextDecoder('utf-8').decode(bytes);
+        return JSON.parse(decoded);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    // Never allow arbitrary cross-origin submit URLs from unsigned #bundle= (prevents initData exfiltration).
+    function resolveTrustedSubmitUrl(u) {
+      if (typeof u !== 'string') return null;
+      var trimmed = u.trim();
+      if (!trimmed || /[\x00-\x20\x7f\\]/.test(trimmed)) return null;
+      var pageOrigin = (window.location && window.location.origin && window.location.origin !== 'null') ? window.location.origin : null;
+      try {
+        var parsed;
+        if (trimmed.charAt(0) === '/') {
+          if (trimmed.charAt(1) === '/' || !pageOrigin) return null;
+          parsed = new URL(trimmed, pageOrigin);
+        } else {
+          parsed = new URL(trimmed);
+        }
+        if (parsed.username || parsed.password || parsed.hash) return null;
+        var schemeOk = parsed.protocol === 'https:'
+          || (parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost'));
+        if (!schemeOk) return null;
+        if (pageOrigin && parsed.origin === pageOrigin) return parsed.toString();
+        if (PINNED_SUBMIT_ORIGIN && parsed.origin === PINNED_SUBMIT_ORIGIN) return parsed.toString();
+        return null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function deepEqual(a, b) {
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
+
+    function formatDisplay(field, val) {
+      if (field === 'low_min_amount' && typeof val === 'boolean') {
+        return val ? 'Да — доступны небольшие суммы' : 'Нет — работаете от крупных сумм';
+      }
+      if (typeof val === 'boolean') return val ? 'Да' : 'Нет';
+      if (field === 'timezone' && typeof val === 'string') {
+        var tz = TIMEZONE_CHOICES.find(function (x) { return x.v === val; });
+        return tz ? tz.l : val;
+      }
+      if (field === 'speed_mode') {
+        var s = SPEED_CHOICES.find(function (x) { return x.v === val; });
+        return s ? s.l : String(val);
+      }
+      if (field === 'flow_mode') {
+        var f = FLOW_CHOICES.find(function (x) { return x.v === val; });
+        return f ? f.l : String(val);
+      }
+      if (field === 'cash_mode') {
+        var c = CASH_CHOICES.find(function (x) { return x.v === val; });
+        return c ? c.l : String(val);
+      }
+      if (field === 'fiat_countries' && Array.isArray(val)) {
+        return val.map(function (code) {
+          var item = COUNTRY_CHOICES.find(function (x) { return x.v === code; });
+          if (item) return item.l;
+          return hasOwn(EXTRA_COUNTRY_LABELS, code) ? EXTRA_COUNTRY_LABELS[code] : code;
+        }).join(', ') || 'Не выбрано';
+      }
+      if (field === 'fiat_rails' && Array.isArray(val)) {
+        return val.map(function (r) {
+          var item = RAIL_CHOICES.find(function (x) { return x.v === r; });
+          return item ? item.l : r;
+        }).join(', ') || 'Не выбрано';
+      }
+      if (Array.isArray(val)) return val.length ? val.join(', ') : 'Нет';
+      if ((field === 'weekday_hours' || field === 'weekend_hours') && val && typeof val === 'object') {
+        return (val.from || '') + '–' + (val.to || '');
+      }
+      if (field === 'service_age_months' && typeof val === 'number') {
+        var age = AGE_CHOICES.find(function (x) { return x.v === val; });
+        return age ? age.display : (val + ' мес.');
+      }
+      if (val === null || val === undefined) return 'Не указано';
+      return String(val);
+    }
+
+    function parseBundleFromHash() {
+      var hash = (window.location.hash || '').replace(/^#/, '');
+      if (!hash) return null;
+      var parts = hash.split(/[&#]/);
+      for (var i = 0; i < parts.length; i += 1) {
+        if (parts[i].indexOf('bundle=') === 0) {
+          return decodeBase64UrlJson(parts[i].slice(7));
+        }
+      }
+      return null;
+    }
+
+    var wire = parseBundleFromHash();
+    var app = document.getElementById('app');
+    var footerBar = document.getElementById('fallbackFooter');
+    var fallbackBtn = document.getElementById('fallbackSubmitBtn');
+
+    if (!wire || wire.v !== 1 || typeof wire.s !== 'string' || !wire.s || !Array.isArray(wire.p) || !Array.isArray(wire.q)) {
+      app.appendChild(el('div', { className: 'status-box err' }, 'Ссылка анкеты устарела или открылась не полностью. Запросите новую ссылку у менеджера в Telegram.'));
+      footerBar.className = 'footer-bar hidden';
+      return;
+    }
+
+    var trustedSubmitUrl = resolveTrustedSubmitUrl(wire.u);
+
+    var state = {
+      base: Object.create(null),
+      values: Object.create(null),
+      editing: Object.create(null),
+      invalid: Object.create(null),
+      status: null,
+      submitting: false
+    };
+
+    var prefilledSet = Object.create(null);
+    var prefilledList = [];
+    wire.p.forEach(function (entry) {
+      if (!Array.isArray(entry) || entry.length < 2) return;
+      var field = entry[0];
+      var value = entry[1];
+      if (typeof field !== 'string' || !hasOwn(META.fields, field) || value === undefined || prefilledSet[field]) return;
+      var cloned;
+      try { cloned = JSON.parse(JSON.stringify(value)); } catch (_) { return; }
+      prefilledSet[field] = 1;
+      state.base[field] = value;
+      state.values[field] = cloned;
+      prefilledList.push({ field: field });
+    });
+
+    var choiceList = [];
+    wire.q.forEach(function (field) {
+      if (typeof field === 'string' && hasOwn(META.fields, field) && !prefilledSet[field] && choiceList.indexOf(field) < 0) {
+        choiceList.push(field);
+      }
+    });
+
+    // Explicit empty defaults for free-text stop-lists so explicit [] is always sent unless edited.
+    if (state.values.forbidden_banks_or_psps === undefined) state.values.forbidden_banks_or_psps = [];
+    if (state.values.banned_topics_stems === undefined) state.values.banned_topics_stems = [];
+
+    function isFieldHidden(field) {
+      if (field === 'weekend_hours' && state.values.weekend_open === false) return true;
+      if (field === 'cash_cities_allowed' && state.values.cash_mode === 'none') return true;
+      if (state.values.flow_mode === 'crypto_only') {
+        return FIAT_ONLY_FIELDS.indexOf(field) >= 0;
+      }
+      return false;
+    }
+
+    function computeVisibleChoices() {
+      var list = choiceList.filter(function (f) { return !isFieldHidden(f); });
+      function ensureChoice(f) {
+        if (!isFieldHidden(f) && !prefilledSet[f] && list.indexOf(f) < 0) list.push(f);
+      }
+      if (state.values.weekend_open === true) ensureChoice('weekend_hours');
+      if (state.values.cash_mode && state.values.cash_mode !== 'none') ensureChoice('cash_cities_allowed');
+      if (state.values.flow_mode && state.values.flow_mode !== 'crypto_only') {
+        REQUIRED_FIAT_FIELDS.forEach(ensureChoice);
+      }
+      return list;
+    }
+
+    function renderEditor(field) {
+      var box = el('div');
+      var cur = state.values[field];
+
+      if (BOOL_FIELDS[field]) {
+        var wrap = el('div', { className: 'chips' });
+        [{ v: true, l: 'Да' }, { v: false, l: 'Нет' }].forEach(function (opt) {
+          var btn = el('button', { type: 'button', className: 'chip' + (cur === opt.v ? ' active' : '') }, opt.l);
+          btn.addEventListener('click', function () {
+            state.values[field] = opt.v;
+            if (field === 'weekend_open' && opt.v === false) state.values.weekend_hours = null;
+            if (field === 'works_night_24_7' && opt.v === true && !state.values.weekday_hours) {
+              state.values.weekday_hours = { from: '00:00', to: '24:00' };
+            }
+            if (field === 'sbp_only_no_cards' && opt.v === true && Array.isArray(state.values.fiat_rails)) {
+              var nonCard = state.values.fiat_rails.filter(function (r) { return !hasOwn(CARD_RAIL_SET, r); });
+              if (nonCard.indexOf('sbp') < 0) nonCard.unshift('sbp');
+              state.values.fiat_rails = nonCard;
+            }
+            delete state.invalid[field];
+            render();
+          });
+          wrap.appendChild(btn);
+        });
+        box.appendChild(wrap);
+        return box;
+      }
+
+      if (field === 'speed_mode' || field === 'flow_mode' || field === 'cash_mode') {
+        var list = field === 'speed_mode' ? SPEED_CHOICES : field === 'flow_mode' ? FLOW_CHOICES : CASH_CHOICES;
+        var chips = el('div', { className: 'chips' });
+        list.forEach(function (opt) {
+          var b = el('button', { type: 'button', className: 'chip' + (cur === opt.v ? ' active' : '') }, opt.l);
+          b.addEventListener('click', function () {
+            state.values[field] = opt.v;
+            if (field === 'cash_mode' && opt.v === 'none') {
+              state.values.cash_cities_allowed = false;
+              if (Array.isArray(state.values.fiat_rails)) {
+                state.values.fiat_rails = state.values.fiat_rails.filter(function (r) { return r !== 'cash'; });
+              }
+            }
+            delete state.invalid[field];
+            render();
+          });
+          chips.appendChild(b);
+        });
+        box.appendChild(chips);
+        return box;
+      }
+
+      if (field === 'fiat_rails' || field === 'fiat_countries' || field === 'supported_coins') {
+        var arr = Array.isArray(cur) ? cur.slice() : [];
+        var multi = el('div', { className: 'chips' });
+        var baseOpts = field === 'fiat_rails'
+          ? RAIL_CHOICES.slice()
+          : field === 'fiat_countries'
+            ? COUNTRY_CHOICES.slice()
+            : COIN_CHOICES.map(function (x) { return { v: x, l: x }; });
+        // Ensure any prefilled value outside preset chips is rendered so the client can deselect it.
+        arr.forEach(function (existing) {
+          if (typeof existing === 'string' && !baseOpts.some(function (o) { return o.v === existing; })) {
+            var extraLabel = field === 'fiat_countries' && hasOwn(EXTRA_COUNTRY_LABELS, existing)
+              ? EXTRA_COUNTRY_LABELS[existing]
+              : existing;
+            baseOpts.push({ v: existing, l: extraLabel });
+          }
+        });
+        baseOpts.forEach(function (opt) {
+          var has = arr.indexOf(opt.v) >= 0;
+          var btn = el('button', { type: 'button', className: 'chip' + (has ? ' active' : '') }, opt.l);
+          btn.addEventListener('click', function () {
+            var next = Array.isArray(state.values[field]) ? state.values[field].slice() : [];
+            var idx = next.indexOf(opt.v);
+            if (idx >= 0) next.splice(idx, 1); else next.push(opt.v);
+            state.values[field] = next;
+            delete state.invalid[field];
+            render();
+          });
+          multi.appendChild(btn);
+        });
+        box.appendChild(multi);
+        return box;
+      }
+
+      if (field === 'weekday_hours' || field === 'weekend_hours') {
+        var presets = el('div', { className: 'chips' });
+        [
+          { l: 'Круглосуточно (00:00–24:00)', from: '00:00', to: '24:00' },
+          { l: '09:00–22:00', from: '09:00', to: '22:00' },
+          { l: '10:00–23:00', from: '10:00', to: '23:00' },
+          { l: '08:00–21:00', from: '08:00', to: '21:00' }
+        ].forEach(function (p) {
+          var active = cur && cur.from === p.from && cur.to === p.to;
+          var pb = el('button', { type: 'button', className: 'chip' + (active ? ' active' : '') }, p.l);
+          pb.addEventListener('click', function () {
+            state.values[field] = { from: p.from, to: p.to };
+            delete state.invalid[field];
+            render();
+          });
+          presets.appendChild(pb);
+        });
+        box.appendChild(presets);
+        var pair = el('div', { className: 'time-pair' });
+        var fromInp = el('input', { type: 'text', placeholder: 'С какого часа (напр. 09:00)', value: (cur && cur.from) || '' });
+        var toInp = el('input', { type: 'text', placeholder: 'До какого часа (напр. 23:00)', value: (cur && cur.to) || '' });
+        function syncHours() {
+          var f = fromInp.value.trim();
+          var t = toInp.value.trim();
+          if (f && t) {
+            state.values[field] = { from: f, to: t };
+            delete state.invalid[field];
+          } else {
+            delete state.values[field];
+          }
+        }
+        fromInp.addEventListener('input', syncHours);
+        fromInp.addEventListener('change', syncHours);
+        toInp.addEventListener('input', syncHours);
+        toInp.addEventListener('change', syncHours);
+        pair.appendChild(fromInp);
+        pair.appendChild(toInp);
+        box.appendChild(pair);
+        return box;
+      }
+
+      if (field === 'service_age_months') {
+        var ageChips = el('div', { className: 'chips' });
+        AGE_CHOICES.forEach(function (opt) {
+          var ab = el('button', { type: 'button', className: 'chip' + (cur === opt.v ? ' active' : '') }, opt.l);
+          ab.addEventListener('click', function () {
+            state.values[field] = opt.v;
+            delete state.invalid[field];
+            render();
+          });
+          ageChips.appendChild(ab);
+        });
+        box.appendChild(ageChips);
+        var isPresetAge = typeof cur === 'number' && AGE_CHOICES.some(function (opt) { return opt.v === cur; });
+        var numRow = el('div', { className: 'row' });
+        var numInp = el('input', { type: 'number', placeholder: 'Или укажите число месяцев', value: (typeof cur === 'number' && !isPresetAge) ? String(cur) : '' });
+        function syncAge() {
+          var raw = numInp.value.trim();
+          if (raw === '') {
+            delete state.values[field];
+            delete state.invalid[field];
+            return;
+          }
+          var n = Number(raw);
+          if (Number.isInteger(n) && n >= 0 && n <= 1200) {
+            state.values[field] = n;
+            delete state.invalid[field];
+          } else {
+            delete state.values[field];
+            state.invalid[field] = 1;
+          }
+        }
+        numInp.addEventListener('input', syncAge);
+        numInp.addEventListener('change', syncAge);
+        numRow.appendChild(numInp);
+        box.appendChild(numRow);
+        return box;
+      }
+
+      if (field === 'timezone') {
+        var tzChips = el('div', { className: 'chips' });
+        TIMEZONE_CHOICES.forEach(function (opt) {
+          var tb = el('button', { type: 'button', className: 'chip' + (cur === opt.v ? ' active' : '') }, opt.l);
+          tb.addEventListener('click', function () {
+            state.values[field] = opt.v;
+            delete state.invalid[field];
+            render();
+          });
+          tzChips.appendChild(tb);
+        });
+        box.appendChild(tzChips);
+        var isPresetTz = typeof cur === 'string' && TIMEZONE_CHOICES.some(function (opt) { return opt.v === cur; });
+        var tzRow = el('div', { className: 'row' });
+        var tzInp = el('input', {
+          type: 'text',
+          placeholder: 'Другой часовой пояс (по необходимости)',
+          value: (typeof cur === 'string' && !isPresetTz) ? cur : ''
+        });
+        function syncTz() {
+          var v = tzInp.value.trim();
+          if (v) {
+            state.values[field] = v;
+            delete state.invalid[field];
+          } else {
+            delete state.values[field];
+          }
+        }
+        tzInp.addEventListener('input', syncTz);
+        tzInp.addEventListener('change', syncTz);
+        tzRow.appendChild(tzInp);
+        box.appendChild(tzRow);
+        return box;
+      }
+
+      // Free-text comma-separated lists (forbidden_banks_or_psps, banned_topics_stems).
+      var row = el('div', { className: 'row' });
+      var inp = el('input', {
+        type: 'text',
+        placeholder: field === 'forbidden_banks_or_psps'
+          ? 'Например: сбер, тинькофф (или оставьте пустым)'
+          : 'Например: арбитраж, перепродажа (или оставьте пустым)',
+        value: Array.isArray(cur) ? cur.join(', ') : ''
+      });
+      function syncList() {
+        var parts = inp.value.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+        state.values[field] = Array.from(new Set(parts));
+        delete state.invalid[field];
+      }
+      inp.addEventListener('input', syncList);
+      inp.addEventListener('change', syncList);
+      row.appendChild(inp);
+      box.appendChild(row);
+      return box;
+    }
+
+    function collectSubmission() {
+      var missing = [];
+      state.invalid = Object.create(null);
+      var visibleChoices = computeVisibleChoices();
+      var allFields = prefilledList.map(function (x) { return x.field; }).concat(visibleChoices);
+      allFields.forEach(function (field) {
+        if (isFieldHidden(field)) return;
+        if (field === 'forbidden_banks_or_psps' || field === 'banned_topics_stems') return;
+        var val = state.values[field];
+        if (val === undefined || val === null || val === '') {
+          missing.push(field);
+          state.invalid[field] = 1;
+        }
+      });
+      if (missing.length > 0) {
+        return { ok: false, missing: missing };
+      }
+
+      var confirmedKeys = [];
+      var overriddenKeys = [];
+      prefilledList.forEach(function (item) {
+        if (isFieldHidden(item.field)) {
+          overriddenKeys.push(item.field);
+          return;
+        }
+        if (deepEqual(state.base[item.field], state.values[item.field])) {
+          confirmedKeys.push(item.field);
+        } else {
+          overriddenKeys.push(item.field);
+        }
+      });
+
+      var answers = {};
+      Object.keys(state.values).forEach(function (k) {
+        if (hasOwn(META.fields, k) && state.values[k] !== undefined) answers[k] = state.values[k];
+      });
+      if (answers.weekend_open === false) answers.weekend_hours = null;
+      if (answers.cash_mode === 'none') {
+        answers.cash_cities_allowed = false;
+        if (Array.isArray(answers.fiat_rails)) {
+          answers.fiat_rails = answers.fiat_rails.filter(function (r) { return r !== 'cash'; });
+          if (answers.fiat_rails.length === 0) delete answers.fiat_rails;
+        }
+      }
+      if (answers.flow_mode === 'crypto_only') {
+        answers.fiat_countries = [];
+        delete answers.fiat_rails;
+        answers.sbp_only_no_cards = false;
+        answers.allow_foreign_fiat_on_ru = false;
+        answers.allow_cis_foreign_fiat = false;
+        answers.allow_sepa_eur_on_ru = false;
+        answers.cash_mode = 'none';
+        answers.cash_cities_allowed = false;
+        answers.atm_qr_supported = false;
+      }
+
+      var compact = {
+        v: 1,
+        s: wire.s,
+        t: wire.t || '',
+        a: answers,
+        cf: confirmedKeys,
+        ov: overriddenKeys
+      };
+      var raw = JSON.stringify(compact);
+      var bytes = new TextEncoder().encode(raw).length;
+      return { ok: true, compact: compact, raw: raw, bytes: bytes };
+    }
+
+    function doSubmit() {
+      if (state.submitting) return;
+      var collected = collectSubmission();
+      if (!collected.ok) {
+        state.status = { kind: 'err', text: 'Пожалуйста, ответьте на оставшиеся вопросы (' + collected.missing.length + ').' };
+        render();
+        return;
+      }
+
+      if (isInTelegram && tg && typeof tg.sendData === 'function' && !trustedSubmitUrl) {
+        if (collected.bytes > META.maxSendDataBytes) {
+          state.status = {
+            kind: 'err',
+            text: 'Ответ получился слишком длинным для отправки. Сократите списки банков или нежелательных слов и попробуйте снова.'
+          };
+          render();
+          return;
+        }
+        try {
+          tg.sendData(collected.raw);
+          state.status = { kind: 'ok', text: 'Спасибо! Настройки сохранены и переданы вашему менеджеру.' };
+          render();
+          return;
+        } catch (_) {
+          state.status = { kind: 'err', text: 'Не удалось отправить анкету. Закройте окно и откройте ссылку из чата заново или напишите менеджеру.' };
+          render();
+          return;
+        }
+      }
+
+      if (trustedSubmitUrl) {
+        state.submitting = true;
+        state.status = null;
+        render();
+        var initData = (tg && typeof tg.initData === 'string') ? tg.initData : '';
+        fetch(trustedSubmitUrl, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-telegram-init-data': initData
+          },
+          body: JSON.stringify({
+            initData: initData,
+            onboardingToken: wire.t || '',
+            submission: collected.compact
+          })
+        }).then(function (resp) {
+          return resp.json().catch(function () { return { ok: false }; });
+        }).then(function (data) {
+          state.submitting = false;
+          if (data && data.ok) {
+            state.status = {
+              kind: 'ok',
+              text: 'Спасибо! Настройки сохранены и переданы вашему менеджеру.'
+            };
+          } else {
+            state.status = { kind: 'err', text: 'Не удалось сохранить анкету. Пожалуйста, попробуйте ещё раз или напишите вашему менеджеру.' };
+          }
+          render();
+        }).catch(function () {
+          state.submitting = false;
+          state.status = { kind: 'err', text: 'Не удалось связаться с сервером. Проверьте интернет и попробуйте ещё раз или напишите менеджеру.' };
+          render();
+        });
+        return;
+      }
+
+      // Offline browser preview fallback (no Telegram WebApp container and no trustedSubmitUrl).
+      if (collected.bytes > META.maxSendDataBytes) {
+        state.status = {
+          kind: 'err',
+          text: 'Ответ получился слишком длинным. Сократите списки банков или нежелательных слов и попробуйте снова.'
+        };
+      } else {
+        state.status = {
+          kind: 'ok',
+          text: 'Предпросмотр: все ответы заполнены и готовы к отправке менеджеру.'
+        };
+      }
+      render();
+    }
+
+    function updateMainButton() {
+      var label = state.submitting ? 'Отправляем…' : 'Подтвердить и отправить анкету';
+      fallbackBtn.textContent = label;
+      fallbackBtn.disabled = state.submitting;
+      if (isInTelegram && tg && tg.MainButton) {
+        tg.MainButton.setText(label);
+        if (state.submitting) tg.MainButton.showProgress(); else tg.MainButton.hideProgress();
+        tg.MainButton.show();
+        footerBar.className = 'footer-bar hidden';
+      } else {
+        footerBar.className = 'footer-bar';
+      }
+    }
+
+    if (isInTelegram && tg && tg.MainButton) {
+      tg.MainButton.onClick(doSubmit);
+    }
+    fallbackBtn.addEventListener('click', doSubmit);
+
+    function render() {
+      app.textContent = '';
+
+      // Header
+      var hero = el('div', { className: 'hero' });
+      hero.appendChild(el('h1', null, 'Согласование анкеты: ' + (wire.n || wire.s)));
+      var metaRow = el('div', { className: 'hero-meta' });
+      metaRow.appendChild(el('span', { className: 'pill' }, wire.d));
+      var visiblePrefilledCount = prefilledList.filter(function (item) { return !isFieldHidden(item.field); }).length;
+      metaRow.appendChild(el('span', { className: 'pill pill-ok' }, 'Найдено на сайте: ' + visiblePrefilledCount));
+      var visibleChoices = computeVisibleChoices();
+      var remaining = visibleChoices.filter(function (f) {
+        if (f === 'forbidden_banks_or_psps' || f === 'banned_topics_stems') return false;
+        return state.values[f] === undefined || state.values[f] === null || state.values[f] === '';
+      }).length;
+      metaRow.appendChild(el('span', { className: remaining === 0 ? 'pill pill-ok' : 'pill pill-warn' }, remaining === 0 ? 'Все вопросы заполнены' : 'Осталось вопросов: ' + remaining));
+      hero.appendChild(metaRow);
+      app.appendChild(hero);
+
+      // Section 1: Prefilled facts
+      var sec1 = el('div', { className: 'section-head' });
+      sec1.appendChild(el('h2', null, '1. Что мы увидели на вашем сайте — проверьте, всё ли верно'));
+      app.appendChild(sec1);
+
+      prefilledList.forEach(function (item) {
+        if (isFieldHidden(item.field)) return;
+        var meta = META.fields[item.field] || { labelRu: item.field };
+        var isChanged = !deepEqual(state.base[item.field], state.values[item.field]);
+        var isEditing = Boolean(state.editing[item.field]);
+        var card = el('div', { className: 'card' + (isChanged ? ' edited' : '') + (state.invalid[item.field] ? ' invalid' : '') });
+        var top = el('div', { className: 'card-top' });
+        var left = el('div');
+        left.appendChild(el('div', { className: 'card-title' }, meta.labelRu));
+        var valText = formatDisplay(item.field, state.values[item.field]);
+        left.appendChild(el('div', { className: 'card-val' }, valText));
+        var badges = el('div', { className: 'badges' });
+        badges.appendChild(el('span', { className: isChanged ? 'pill pill-warn' : 'pill pill-ok' }, isChanged ? 'Изменено вами' : '✓ Всё верно'));
+        left.appendChild(badges);
+        top.appendChild(left);
+
+        var editBtn = el('button', { type: 'button', className: 'btn-ghost' }, isEditing ? 'Готово' : 'Изменить');
+        editBtn.addEventListener('click', function () {
+          state.editing[item.field] = !state.editing[item.field];
+          render();
+        });
+        top.appendChild(editBtn);
+        card.appendChild(top);
+
+        if (isEditing) {
+          card.appendChild(renderEditor(item.field));
+        }
+        app.appendChild(card);
+      });
+
+      // Section 2: Remaining client policy questions
+      if (visibleChoices.length > 0) {
+        var sec2 = el('div', { className: 'section-head' });
+        sec2.appendChild(el('h2', null, '2. Ответьте ещё на несколько коротких вопросов'));
+        app.appendChild(sec2);
+
+        visibleChoices.forEach(function (field) {
+          var meta = META.fields[field] || { labelRu: field };
+          var card = el('div', { className: 'card' + (state.invalid[field] ? ' invalid' : '') });
+          card.appendChild(el('div', { className: 'card-title' }, meta.labelRu));
+          if (field === 'manual_chat_required' && wire.c === 1) {
+            card.appendChild(el('div', { className: 'card-hint' }, 'На вашем сайте есть онлайн-чат. Нужно ли клиенту писать оператору после оплаты?'));
+          } else if (meta.hintRu) {
+            card.appendChild(el('div', { className: 'card-hint' }, meta.hintRu));
+          }
+          card.appendChild(renderEditor(field));
+          app.appendChild(card);
+        });
+      }
+
+      if (state.status) {
+        app.appendChild(el('div', { className: 'status-box ' + state.status.kind }, state.status.text));
+      }
+
+      updateMainButton();
+    }
+
+    render();
+  })();
+  </script>
+</body>
+</html>

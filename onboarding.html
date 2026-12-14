@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src https://telegram.org 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:;" />
   <title>Согласование анкеты обменника</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -172,6 +174,7 @@
     var FIELD_ORDER = META.fieldOrder || Object.keys(META.fields);
     var CIS_NON_RU_SET = { KZ: 1, BY: 1, GE: 1, AM: 1, AZ: 1, UZ: 1, KG: 1, TJ: 1, MD: 1, CIS: 1, INTL: 1 };
     var EU_SEPA_SET = { EU: 1, GB: 1, INTL: 1 };
+    var RU_DOMESTIC_RAIL_SET = { sbp: 1, card_ru: 1, bank_transfer_ru: 1 };
     var MEMO_TAG_COIN_SET = { TON: 1, XRP: 1, XLM: 1, ATOM: 1, EOS: 1, HBAR: 1, XEM: 1 };
     var FIAT_ONLY_FIELDS = [
       'fiat_countries', 'fiat_rails', 'sbp_only_no_cards', 'allow_foreign_fiat_on_ru',
@@ -243,6 +246,22 @@
     }
     function hasCardRail(rails) {
       return rails.some(isCardRailCode);
+    }
+    function hasRuDomesticRail(rails) {
+      return rails.some(function (r) { return hasOwn(RU_DOMESTIC_RAIL_SET, r); });
+    }
+    function formatAgeMonthsRu(months) {
+      var preset = AGE_CHOICES.find(function (x) { return x.v === months; });
+      if (preset) return preset.display;
+      if (typeof months !== 'number' || !isFinite(months) || months < 12) return months + ' мес.';
+      var years = Math.floor(months / 12);
+      var rem = months % 12;
+      var mod100 = years % 100;
+      var mod10 = years % 10;
+      var yearWord = (mod100 >= 11 && mod100 <= 14)
+        ? 'лет'
+        : (mod10 === 1 ? 'год' : (mod10 >= 2 && mod10 <= 4 ? 'года' : 'лет'));
+      return rem > 0 ? (years + ' ' + yearWord + ' ' + rem + ' мес.') : (years + ' ' + yearWord);
     }
     function normalizeBaseCoin(raw) {
       if (typeof raw !== 'string') return '';
@@ -406,8 +425,7 @@
         return (val.from || '') + '–' + (val.to || '');
       }
       if (field === 'service_age_months' && typeof val === 'number') {
-        var age = AGE_CHOICES.find(function (x) { return x.v === val; });
-        return age ? age.display : (val + ' мес.');
+        return formatAgeMonthsRu(val);
       }
       if (val === null || val === undefined) return 'Не указано';
       return String(val);
@@ -560,6 +578,8 @@
     }
 
     var hasWorksNight247Card = Boolean(prefilledSet.works_night_24_7 || choiceList.indexOf('works_night_24_7') >= 0);
+    var hasSpeedModeCard = Boolean(prefilledSet.speed_mode || choiceList.indexOf('speed_mode') >= 0);
+    var hasCashModeCard = Boolean(prefilledSet.cash_mode || choiceList.indexOf('cash_mode') >= 0);
 
     function apply247ScheduleValues() {
       state.values.works_night_24_7 = true;
@@ -626,8 +646,12 @@
         return true;
       }
 
-      // Block 1: fast_auto implies no manual post-payment chat.
-      if (field === 'manual_chat_required' && state.values.speed_mode === 'fast_auto') return true;
+      // Block 1: fast_auto never requires manual post-payment chat; unprefilled manual_chat_required
+      // stays hidden until client chooses fast_semiauto / manual_calm (then opens inside speed_mode subpanel).
+      if (field === 'manual_chat_required') {
+        if (state.values.speed_mode === 'fast_auto') return true;
+        if (!prefilledSet.manual_chat_required && !state.values.speed_mode) return true;
+      }
 
       // Block 6: cash cities inapplicable until client confirms a non-none cash_mode.
       if (field === 'cash_cities_allowed' && (!state.values.cash_mode || state.values.cash_mode === 'none')) return true;
@@ -647,9 +671,11 @@
         if (countries.length > 0 && countries.indexOf('RU') < 0) return true;
         if (rails.length > 0 && (rails.indexOf('sbp') < 0 || hasCardRail(rails))) return true;
       }
+      if (field === 'atm_qr_supported' && rails.length > 0) return true;
       if (field === 'no_ru_rf_rub_mention' && state.values.flow_mode !== 'crypto_only') {
         if (countries.length > 0 && countries.indexOf('RU') < 0) return true;
         if (ruOnly) return true;
+        if (hasRuDomesticRail(rails)) return true;
         if (
           countries.indexOf('RU') >= 0
           && (state.foreignBankMode === 'ru_only'
@@ -707,12 +733,61 @@
     }
 
     function computeInlineScheduleFields() {
-      if (!hasWorksNight247Card || state.values.works_night_24_7 !== false) return [];
+      if (!hasWorksNight247Card || isFieldHidden('works_night_24_7') || state.values.works_night_24_7 !== false) return [];
       var out = [];
       ['timezone', 'weekday_hours', 'weekend_hours'].forEach(function (f) {
         if (!prefilledSet[f] && !isFieldHidden(f)) out.push(f);
       });
       return out;
+    }
+
+    function computeInlineSpeedFields() {
+      if (
+        !hasSpeedModeCard
+        || isFieldHidden('speed_mode')
+        || (state.values.speed_mode !== 'fast_semiauto' && state.values.speed_mode !== 'manual_calm')
+      ) {
+        return [];
+      }
+      if (!prefilledSet.manual_chat_required && !isFieldHidden('manual_chat_required')) {
+        return ['manual_chat_required'];
+      }
+      return [];
+    }
+
+    function computeInlineCashFields() {
+      if (
+        !hasCashModeCard
+        || isFieldHidden('cash_mode')
+        || (state.values.cash_mode !== 'cash_and_noncash' && state.values.cash_mode !== 'cash_only')
+      ) {
+        return [];
+      }
+      if (!prefilledSet.cash_cities_allowed && !isFieldHidden('cash_cities_allowed')) {
+        return ['cash_cities_allowed'];
+      }
+      return [];
+    }
+
+    function computeAllInlineFields() {
+      var byParent = Object.create(null);
+      var all = [];
+      var schedule = computeInlineScheduleFields();
+      if (schedule.length > 0) {
+        byParent.works_night_24_7 = schedule;
+        all = all.concat(schedule);
+      }
+      var speed = computeInlineSpeedFields();
+      if (speed.length > 0) {
+        byParent.speed_mode = speed;
+        all = all.concat(speed);
+      }
+      var cash = computeInlineCashFields();
+      if (cash.length > 0) {
+        byParent.cash_mode = cash;
+        all = all.concat(cash);
+      }
+      return { byParent: byParent, all: all };
     }
 
     function computeVisibleChoices(inlineFields) {
@@ -939,6 +1014,15 @@
             state.values[field] = next;
             if (field === 'fiat_rails') {
               var nextRails = readNormList(next, false);
+              if (nextRails.length > 0) {
+                state.values.atm_qr_supported = nextRails.indexOf('qr') >= 0;
+                delete state.invalid.atm_qr_supported;
+              } else {
+                clearUnprefilledDependent('atm_qr_supported');
+              }
+              if (hasRuDomesticRail(nextRails)) {
+                clearUnprefilledDependent('no_ru_rf_rub_mention');
+              }
               if (nextRails.length > 0 && (nextRails.indexOf('sbp') < 0 || hasCardRail(nextRails))) {
                 clearUnprefilledDependent('sbp_only_no_cards');
               }
@@ -1236,10 +1320,10 @@
     function collectSubmission() {
       var missing = [];
       state.invalid = Object.create(null);
-      var inlineScheduleFields = computeInlineScheduleFields();
-      var visibleChoices = computeVisibleChoices(inlineScheduleFields);
+      var inlineState = computeAllInlineFields();
+      var visibleChoices = computeVisibleChoices(inlineState.all);
       var allFields = prefilledList.map(function (x) { return x.field; })
-        .concat(inlineScheduleFields)
+        .concat(inlineState.all)
         .concat(visibleChoices);
       allFields.forEach(function (field) {
         if (isFieldHidden(field)) return;
@@ -1373,8 +1457,16 @@
         if (ansCountries.length > 0 && ansCountries.indexOf('RU') < 0) {
           answers.sbp_only_no_cards = false;
           answers.no_ru_rf_rub_mention = true;
-        } else if (ansRails.length > 0 && (ansRails.indexOf('sbp') < 0 || hasCardRail(ansRails))) {
-          answers.sbp_only_no_cards = false;
+        } else {
+          if (hasRuDomesticRail(ansRails)) {
+            answers.no_ru_rf_rub_mention = false;
+          }
+          if (ansRails.length > 0 && (ansRails.indexOf('sbp') < 0 || hasCardRail(ansRails))) {
+            answers.sbp_only_no_cards = false;
+          }
+        }
+        if (ansRails.length > 0 && (isFieldHidden('atm_qr_supported') || answers.atm_qr_supported === undefined)) {
+          answers.atm_qr_supported = ansRails.indexOf('qr') >= 0;
         }
         if (answers.sbp_only_no_cards === true) {
           answers.no_ru_rf_rub_mention = false;
@@ -1537,9 +1629,9 @@
       return card;
     }
 
-    function renderInlineScheduleSubpanel(inlineFields) {
-      var panel = el('div', { className: 'subpanel', 'data-subpanel': 'works_night_24_7' });
-      inlineFields.forEach(function (subField) {
+    function renderSubpanel(parentField, subFields) {
+      var panel = el('div', { className: 'subpanel', 'data-subpanel': parentField });
+      subFields.forEach(function (subField) {
         panel.appendChild(renderQuestionCard(subField));
       });
       return panel;
@@ -1555,9 +1647,9 @@
       metaRow.appendChild(el('span', { className: 'pill' }, wire.d));
       var visiblePrefilledCount = prefilledList.filter(function (item) { return !isFieldHidden(item.field); }).length;
       metaRow.appendChild(el('span', { className: 'pill pill-ok' }, 'Найдено на сайте: ' + visiblePrefilledCount));
-      var inlineScheduleFields = computeInlineScheduleFields();
-      var visibleChoices = computeVisibleChoices(inlineScheduleFields);
-      var remaining = inlineScheduleFields.concat(visibleChoices).filter(function (f) {
+      var inlineState = computeAllInlineFields();
+      var visibleChoices = computeVisibleChoices(inlineState.all);
+      var remaining = inlineState.all.concat(visibleChoices).filter(function (f) {
         return !isFieldAnswered(f);
       }).length;
       metaRow.appendChild(el('span', { className: remaining === 0 ? 'pill pill-ok' : 'pill pill-warn' }, remaining === 0 ? 'Все вопросы заполнены' : 'Осталось вопросов: ' + remaining));
@@ -1602,11 +1694,12 @@
         }
         sec1Wrap.appendChild(card);
 
-        if (item.field === 'works_night_24_7' && inlineScheduleFields.length > 0) {
-          var anyInlineIncomplete = inlineScheduleFields.some(function (f) { return !isFieldAnswered(f); });
-          var anyInlineInvalid = inlineScheduleFields.some(function (f) { return Boolean(state.invalid[f]); });
-          if (isEditing || anyInlineIncomplete || anyInlineInvalid) {
-            sec1Wrap.appendChild(renderInlineScheduleSubpanel(inlineScheduleFields));
+        var subFields1 = inlineState.byParent[item.field];
+        if (subFields1 && subFields1.length > 0) {
+          var anySubIncomplete = subFields1.some(function (f) { return !isFieldAnswered(f); });
+          var anySubInvalid = subFields1.some(function (f) { return Boolean(state.invalid[f]); });
+          if (isEditing || anySubIncomplete || anySubInvalid) {
+            sec1Wrap.appendChild(renderSubpanel(item.field, subFields1));
           }
         }
       });
@@ -1621,8 +1714,9 @@
 
         visibleChoices.forEach(function (field) {
           sec2Wrap.appendChild(renderQuestionCard(field));
-          if (field === 'works_night_24_7' && inlineScheduleFields.length > 0) {
-            sec2Wrap.appendChild(renderInlineScheduleSubpanel(inlineScheduleFields));
+          var subFields2 = inlineState.byParent[field];
+          if (subFields2 && subFields2.length > 0) {
+            sec2Wrap.appendChild(renderSubpanel(field, subFields2));
           }
         });
         app.appendChild(sec2Wrap);

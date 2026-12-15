@@ -142,7 +142,7 @@
   <script>
   (function () {
     'use strict';
-    var META = {"schema":"exchanger-onboarding-miniapp-submit/v1","maxSendDataBytes":4096,"speedModes":["fast_auto","fast_semiauto","manual_calm"],"flowModes":["both","crypto_to_fiat_only","fiat_to_crypto_only","crypto_only"],"cashModes":["none","cash_and_noncash","cash_only"],"tzChoices":[{"v":"Europe/Moscow","l":"Московское время (МСК, UTC+3)"},{"v":"Asia/Almaty","l":"Алматы / Астана (UTC+5)"},{"v":"Europe/Warsaw","l":"Центральная Европа (UTC+1)"},{"v":"Asia/Dubai","l":"Дубай (UTC+4)"},{"v":"UTC","l":"Всемирное время (UTC)"}],"countryChoices":[{"v":"RU","l":"Россия (рубли)"},{"v":"KZ","l":"Казахстан (тенге)"},{"v":"BY","l":"Беларусь"},{"v":"EU","l":"Европа (евро)"},{"v":"US","l":"США (доллары)"},{"v":"AE","l":"ОАЭ (дирхамы)"},{"v":"TR","l":"Турция (лиры)"},{"v":"CIS","l":"Страны СНГ"},{"v":"INTL","l":"Международные переводы"}],"extraCountryLabels":{"GE":"Грузия","AM":"Армения","AZ":"Азербайджан","UZ":"Узбекистан","GB":"Великобритания"},"railChoices":[{"v":"sbp","l":"СБП"},{"v":"card_ru","l":"Карты банков РФ"},{"v":"bank_transfer_ru","l":"Перевод по счёту РФ"},{"v":"card_kz","l":"Карты банков Казахстана"},{"v":"card_intl","l":"Зарубежные карты"},{"v":"sepa","l":"Перевод в евро (SEPA)"},{"v":"swift","l":"Международный перевод (SWIFT)"},{"v":"cash","l":"Наличные"},{"v":"qr","l":"Наличные по QR в банкомате"}],"extraRailLabels":{"bank_transfer_eu":"Банковский перевод в Европе","bank_transfer_kz":"Банковский перевод в Казахстане","crypto_onchain":"Криптоперевод (блокчейн)","fps_uk":"Банковский перевод в Великобритании (FPS)","ach":"Банковский перевод в США (ACH)","zelle":"Zelle","venmo":"Venmo","cashapp":"Cash App","revolut":"Revolut","wise":"Wise","paypal":"PayPal","payeer":"Payeer","advcash":"AdvCash","skrill":"Skrill","perfectmoney":"Perfect Money"},"speedChoices":[{"v":"fast_auto","l":"Очень быстро, автоматически (5–10 минут)"},{"v":"fast_semiauto","l":"Быстро, с участием оператора (5–15 минут)"},{"v":"manual_calm","l":"Спокойно, вручную оператором (20–60 минут)"}],"flowChoices":[{"v":"both","l":"Покупка и продажа криптовалюты за обычные деньги"},{"v":"crypto_to_fiat_only","l":"Только продажа криптовалюты (выплата на карту / СБП)"},{"v":"fiat_to_crypto_only","l":"Только покупка криптовалюты"},{"v":"crypto_only","l":"Только обмен одной криптовалюты на другую"}],"cashChoices":[{"v":"none","l":"Нет наличных (только онлайн)"},{"v":"cash_and_noncash","l":"Наличные и безнал"},{"v":"cash_only","l":"Только наличные"}],"cashOfficeBanStems":["офис","касс","кассир","пропуск","переговорк"],"cashCourierBanStems":["курьер","привез","доставк"],"ageChoices":[{"v":3,"l":"Меньше полугода","display":"Меньше полугода"},{"v":6,"l":"Около полугода","display":"Около полугода"},{"v":12,"l":"Около 1 года","display":"1 год"},{"v":24,"l":"Около 2 лет","display":"2 года"},{"v":48,"l":"Более 3–4 лет","display":"Более 3–4 лет"}],"fieldOrder":["speed_mode","manual_chat_required","works_night_24_7","timezone","weekday_hours","works_early_morning","weekend_open","weekend_hours","fiat_countries","fiat_rails","sbp_only_no_cards","allow_foreign_fiat_on_ru","allow_cis_foreign_fiat","allow_sepa_eur_on_ru","no_ru_rf_rub_mention","forbidden_banks_or_psps","flow_mode","crypto_involved","crypto_to_crypto_supported","altcoin_supported","memo_tag_coin_supported","supported_coins","low_min_amount","cash_mode","cash_cities_allowed","atm_qr_supported","service_age_months","bonus_program_active","allow_closing_paren_smileys","banned_topics_stems"],"fields":{"speed_mode":{"block":1,"labelRu":"Как быстро обычно проходит заявка","hintRu":"Выберите обычный темп обмена и участие оператора."},"manual_chat_required":{"block":1,"labelRu":"Нужно ли клиенту писать оператору в чат после оплаты","hintRu":"Отметьте «Да», если без сообщения в поддержку обычная заявка не завершается."},"timezone":{"block":2,"labelRu":"Часовой пояс работы обменника"},"weekday_hours":{"block":2,"labelRu":"Часы работы в будние дни","hintRu":"Например: 09:00–23:00 (если круглосуточно: 00:00–24:00)."},"works_night_24_7":{"block":2,"labelRu":"Работаете круглосуточно 24/7 (без перерывов и выходных)"},"works_early_morning":{"block":2,"labelRu":"Работаете рано утром (с 06:00 до 09:00)"},"weekend_open":{"block":2,"labelRu":"Работаете в субботу и воскресенье"},"weekend_hours":{"block":2,"labelRu":"Работа в выходные дни (суббота и воскресенье)","hintRu":"Выберите режим работы в субботу и воскресенье: как в будни, сокращённый день или выходной."},"fiat_countries":{"block":3,"labelRu":"С валютами и банками каких стран работаете"},"fiat_rails":{"block":3,"labelRu":"Способы перевода и получения денег"},"sbp_only_no_cards":{"block":3,"labelRu":"Работаете строго только через СБП (слово «карта» в отзывах не используем)","hintRu":"Выберите «Да», если в отзывах нельзя упоминать переводы на банковские карты."},"allow_foreign_fiat_on_ru":{"block":3,"labelRu":"Какие банки и валюты можно упоминать в русскоязычных отзывах","hintRu":"Чтобы в отзывах не появились зарубежные банки и валюты (тенге, евро, доллары и др.), если вы их не принимаете на русской витрине."},"allow_cis_foreign_fiat":{"block":3,"labelRu":"Можно упоминать переводы и карты стран СНГ (тенге, белорусский рубль и др.)"},"allow_sepa_eur_on_ru":{"block":3,"labelRu":"Работаете с европейскими банковскими переводами в евро (SEPA)"},"no_ru_rf_rub_mention":{"block":3,"labelRu":"Не упоминать рубли и российские банки"},"forbidden_banks_or_psps":{"block":3,"labelRu":"Какие банки упоминать НЕ нужно","hintRu":"Напишите через запятую (например: сбер, тинькофф) или оставьте поле пустым."},"flow_mode":{"block":4,"labelRu":"В какую сторону проводите обмены"},"crypto_involved":{"block":4,"labelRu":"Работаете с криптовалютой"},"crypto_to_crypto_supported":{"block":4,"labelRu":"Меняете одну криптовалюту на другую напрямую (например, BTC → USDT)","hintRu":"Без участия рублей, банковских карт и наличных (например: BTC → USDT, ETH → USDT)."},"altcoin_supported":{"block":4,"labelRu":"Можно упоминать другие популярные монеты помимо BTC и USDT"},"memo_tag_coin_supported":{"block":4,"labelRu":"Работаете с монетами, где нужен комментарий или тег к переводу (TON, XRP, XLM)"},"supported_coins":{"block":4,"labelRu":"Основные монеты на вашем сайте"},"low_min_amount":{"block":5,"labelRu":"Принимаете небольшие суммы обмена (от пары тысяч рублей)"},"cash_mode":{"block":6,"labelRu":"Работа с наличными (в офисе или с курьером)"},"cash_cities_allowed":{"block":6,"labelRu":"Можно называть города выдачи наличных"},"atm_qr_supported":{"block":6,"labelRu":"Выдача или приём наличных по QR-коду в банкомате"},"service_age_months":{"block":7,"labelRu":"Как давно работает ваш обменник","hintRu":"Помогает подобрать верный тон: для опытных обменников можно упоминать долгую работу."},"bonus_program_active":{"block":7,"labelRu":"Есть скидки, бонусы или кэшбэк для клиентов"},"allow_closing_paren_smileys":{"block":7,"labelRu":"Допустим живой разговорный тон (например, скобка-улыбка «)» в конце отзыва)"},"banned_topics_stems":{"block":7,"labelRu":"Слова или темы, которые не стоит упоминать в отзывах","hintRu":"Напишите через запятую или оставьте поле пустым."}}};
+    var META = {"schema":"exchanger-onboarding-miniapp-submit/v1","maxSendDataBytes":4096,"speedModes":["fast_auto","fast_semiauto","manual_calm"],"flowModes":["both","crypto_to_fiat_only","fiat_to_crypto_only","crypto_only"],"cashModes":["none","cash_and_noncash","cash_only"],"tzChoices":[{"v":"Europe/Moscow","l":"Московское время (МСК, UTC+3)"},{"v":"Asia/Almaty","l":"Алматы / Астана (UTC+5)"},{"v":"Europe/Warsaw","l":"Центральная Европа (UTC+1)"},{"v":"Asia/Dubai","l":"Дубай (UTC+4)"},{"v":"UTC","l":"Всемирное время (UTC)"}],"tzAliases":{"мск":"Europe/Moscow","москва":"Europe/Moscow","московское":"Europe/Moscow","московское время":"Europe/Moscow","спб":"Europe/Moscow","питер":"Europe/Moscow","msk":"Europe/Moscow","moscow":"Europe/Moscow","utc+3":"Europe/Moscow","utc+03":"Europe/Moscow","utc+03:00":"Europe/Moscow","gmt+3":"Europe/Moscow","gmt+03":"Europe/Moscow","gmt+03:00":"Europe/Moscow","+3":"Europe/Moscow","+03":"Europe/Moscow","+03:00":"Europe/Moscow","utc":"UTC","gmt":"UTC","всемирное время":"UTC","utc+0":"UTC","utc0":"UTC","gmt+0":"UTC","+0":"UTC","алматы":"Asia/Almaty","астана":"Asia/Almaty","казахстан":"Asia/Almaty","almaty":"Asia/Almaty","astana":"Asia/Almaty","utc+5":"Asia/Almaty","utc+05":"Asia/Almaty","utc+05:00":"Asia/Almaty","gmt+5":"Asia/Almaty","gmt+05":"Asia/Almaty","+5":"Asia/Almaty","+05:00":"Asia/Almaty","дубай":"Asia/Dubai","оаэ":"Asia/Dubai","dubai":"Asia/Dubai","utc+4":"Asia/Dubai","utc+04":"Asia/Dubai","utc+04:00":"Asia/Dubai","gmt+4":"Asia/Dubai","gmt+04":"Asia/Dubai","+4":"Asia/Dubai","+04:00":"Asia/Dubai","варшава":"Europe/Warsaw","цет":"Europe/Warsaw","cet":"Europe/Warsaw","warsaw":"Europe/Warsaw","центральная европа":"Europe/Warsaw","utc+1":"Europe/Warsaw","utc+01":"Europe/Warsaw","utc+01:00":"Europe/Warsaw","gmt+1":"Europe/Warsaw","+1":"Europe/Warsaw","+01:00":"Europe/Warsaw","калининград":"Europe/Kaliningrad","калининград (utc+2)":"Europe/Kaliningrad","kaliningrad":"Europe/Kaliningrad","utc+2":"Europe/Kaliningrad","utc+02":"Europe/Kaliningrad","gmt+2":"Europe/Kaliningrad","+2":"Europe/Kaliningrad","екатеринбург":"Asia/Yekaterinburg","екатеринбург (utc+5)":"Asia/Yekaterinburg","екб":"Asia/Yekaterinburg","yekaterinburg":"Asia/Yekaterinburg","новосибирск":"Asia/Novosibirsk","новосибирск (utc+7)":"Asia/Novosibirsk","novosibirsk":"Asia/Novosibirsk","utc+7":"Asia/Novosibirsk","gmt+7":"Asia/Novosibirsk","+7":"Asia/Novosibirsk"},"extraTzLabels":{"Europe/Kaliningrad":"Калининград (UTC+2)","Asia/Yekaterinburg":"Екатеринбург (UTC+5)","Asia/Novosibirsk":"Новосибирск (UTC+7)"},"countryChoices":[{"v":"RU","l":"Россия (рубли)"},{"v":"KZ","l":"Казахстан (тенге)"},{"v":"BY","l":"Беларусь"},{"v":"EU","l":"Европа (евро)"},{"v":"US","l":"США (доллары)"},{"v":"AE","l":"ОАЭ (дирхамы)"},{"v":"TR","l":"Турция (лиры)"},{"v":"CIS","l":"Страны СНГ"},{"v":"INTL","l":"Международные переводы"}],"extraCountryLabels":{"GE":"Грузия","AM":"Армения","AZ":"Азербайджан","UZ":"Узбекистан","GB":"Великобритания"},"railChoices":[{"v":"sbp","l":"СБП"},{"v":"card_ru","l":"Карты банков РФ"},{"v":"bank_transfer_ru","l":"Перевод по счёту РФ"},{"v":"card_kz","l":"Карты банков Казахстана"},{"v":"card_intl","l":"Зарубежные карты"},{"v":"sepa","l":"Перевод в евро (SEPA)"},{"v":"swift","l":"Международный перевод (SWIFT)"},{"v":"cash","l":"Наличные"},{"v":"qr","l":"Наличные по QR в банкомате"}],"extraRailLabels":{"bank_transfer_eu":"Банковский перевод в Европе","bank_transfer_kz":"Банковский перевод в Казахстане","crypto_onchain":"Криптоперевод (блокчейн)","fps_uk":"Банковский перевод в Великобритании (FPS)","ach":"Банковский перевод в США (ACH)","zelle":"Zelle","venmo":"Venmo","cashapp":"Cash App","revolut":"Revolut","wise":"Wise","paypal":"PayPal","payeer":"Payeer","advcash":"AdvCash","skrill":"Skrill","perfectmoney":"Perfect Money"},"speedChoices":[{"v":"fast_auto","l":"Очень быстро, автоматически (5–10 минут)"},{"v":"fast_semiauto","l":"Быстро, с участием оператора (5–15 минут)"},{"v":"manual_calm","l":"Спокойно, вручную оператором (20–60 минут)"}],"flowChoices":[{"v":"both","l":"Покупка и продажа криптовалюты за обычные деньги"},{"v":"crypto_to_fiat_only","l":"Только продажа криптовалюты (выплата на карту / СБП)"},{"v":"fiat_to_crypto_only","l":"Только покупка криптовалюты"},{"v":"crypto_only","l":"Только обмен одной криптовалюты на другую"}],"cashChoices":[{"v":"none","l":"Нет наличных (только онлайн)"},{"v":"cash_and_noncash","l":"Наличные и безнал"},{"v":"cash_only","l":"Только наличные"}],"cashOfficeBanStems":["офис","касс","кассир","пропуск","переговорк"],"cashCourierBanStems":["курьер","привез","доставк"],"ageChoices":[{"v":3,"l":"Меньше полугода","display":"Меньше полугода"},{"v":6,"l":"Около полугода","display":"Около полугода"},{"v":12,"l":"Около 1 года","display":"1 год"},{"v":24,"l":"Около 2 лет","display":"2 года"},{"v":48,"l":"Более 3–4 лет","display":"Более 3–4 лет"}],"fieldOrder":["speed_mode","manual_chat_required","works_night_24_7","timezone","weekday_hours","works_early_morning","weekend_open","weekend_hours","fiat_countries","fiat_rails","sbp_only_no_cards","allow_foreign_fiat_on_ru","allow_cis_foreign_fiat","allow_sepa_eur_on_ru","no_ru_rf_rub_mention","forbidden_banks_or_psps","flow_mode","crypto_involved","crypto_to_crypto_supported","altcoin_supported","memo_tag_coin_supported","supported_coins","low_min_amount","cash_mode","cash_cities_allowed","atm_qr_supported","service_age_months","bonus_program_active","allow_closing_paren_smileys","banned_topics_stems"],"fields":{"speed_mode":{"block":1,"labelRu":"Как быстро обычно проходит заявка","hintRu":"Выберите обычный темп обмена и участие оператора."},"manual_chat_required":{"block":1,"labelRu":"Нужно ли клиенту писать оператору в чат после оплаты","hintRu":"Отметьте «Да», если без сообщения в поддержку обычная заявка не завершается."},"timezone":{"block":2,"labelRu":"Часовой пояс работы обменника"},"weekday_hours":{"block":2,"labelRu":"Часы работы в будние дни","hintRu":"Например: 09:00–23:00 (если круглосуточно: 00:00–24:00)."},"works_night_24_7":{"block":2,"labelRu":"Работаете круглосуточно 24/7 (без перерывов и выходных)"},"works_early_morning":{"block":2,"labelRu":"Работаете рано утром (с 06:00 до 09:00)"},"weekend_open":{"block":2,"labelRu":"Работаете в субботу и воскресенье"},"weekend_hours":{"block":2,"labelRu":"Работа в выходные дни (суббота и воскресенье)","hintRu":"Выберите режим работы в субботу и воскресенье: как в будни, сокращённый день или выходной."},"fiat_countries":{"block":3,"labelRu":"С валютами и банками каких стран работаете"},"fiat_rails":{"block":3,"labelRu":"Способы перевода и получения денег"},"sbp_only_no_cards":{"block":3,"labelRu":"Работаете строго только через СБП (слово «карта» в отзывах не используем)","hintRu":"Выберите «Да», если в отзывах нельзя упоминать переводы на банковские карты."},"allow_foreign_fiat_on_ru":{"block":3,"labelRu":"Какие банки и валюты можно упоминать в русскоязычных отзывах","hintRu":"Чтобы в отзывах не появились зарубежные банки и валюты (тенге, евро, доллары и др.), если вы их не принимаете на русской витрине."},"allow_cis_foreign_fiat":{"block":3,"labelRu":"Можно упоминать переводы и карты стран СНГ (тенге, белорусский рубль и др.)"},"allow_sepa_eur_on_ru":{"block":3,"labelRu":"Работаете с европейскими банковскими переводами в евро (SEPA)"},"no_ru_rf_rub_mention":{"block":3,"labelRu":"Не упоминать рубли и российские банки"},"forbidden_banks_or_psps":{"block":3,"labelRu":"Какие банки упоминать НЕ нужно","hintRu":"Напишите через запятую (например: сбер, тинькофф) или оставьте поле пустым."},"flow_mode":{"block":4,"labelRu":"В какую сторону проводите обмены"},"crypto_involved":{"block":4,"labelRu":"Работаете с криптовалютой"},"crypto_to_crypto_supported":{"block":4,"labelRu":"Меняете одну криптовалюту на другую напрямую (например, BTC → USDT)","hintRu":"Без участия рублей, банковских карт и наличных (например: BTC → USDT, ETH → USDT)."},"altcoin_supported":{"block":4,"labelRu":"Можно упоминать другие популярные монеты помимо BTC и USDT"},"memo_tag_coin_supported":{"block":4,"labelRu":"Работаете с монетами, где нужен комментарий или тег к переводу (TON, XRP, XLM)"},"supported_coins":{"block":4,"labelRu":"Основные монеты на вашем сайте"},"low_min_amount":{"block":5,"labelRu":"Принимаете небольшие суммы обмена (от пары тысяч рублей)"},"cash_mode":{"block":6,"labelRu":"Работа с наличными (в офисе или с курьером)"},"cash_cities_allowed":{"block":6,"labelRu":"Можно называть города выдачи наличных"},"atm_qr_supported":{"block":6,"labelRu":"Выдача или приём наличных по QR-коду в банкомате"},"service_age_months":{"block":7,"labelRu":"Как давно работает ваш обменник","hintRu":"Помогает подобрать верный тон: для опытных обменников можно упоминать долгую работу."},"bonus_program_active":{"block":7,"labelRu":"Есть скидки, бонусы или кэшбэк для клиентов"},"allow_closing_paren_smileys":{"block":7,"labelRu":"Допустим живой разговорный тон (например, скобка-улыбка «)» в конце отзыва)"},"banned_topics_stems":{"block":7,"labelRu":"Слова или темы, которые не стоит упоминать в отзывах","hintRu":"Напишите через запятую или оставьте поле пустым."}}};
     var PINNED_SUBMIT_ORIGIN = null;
     var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
     // telegram-web-app.js still defines window.Telegram.WebApp in regular desktop/mobile browsers
@@ -162,6 +162,14 @@
     }
 
     var TIMEZONE_CHOICES = META.tzChoices;
+    var TIMEZONE_ALIASES = META.tzAliases || {};
+    var EXTRA_TZ_LABELS = META.extraTzLabels || {};
+    function formatTimezoneLabel(tzVal) {
+      var found = TIMEZONE_CHOICES.find(function (x) { return x.v === tzVal; });
+      if (found) return found.l;
+      return hasOwn(EXTRA_TZ_LABELS, tzVal) ? EXTRA_TZ_LABELS[tzVal] : tzVal;
+    }
+    var FORBIDDEN_UA_TZ_RE = /(?:kiev|kyiv|uzhgorod|zaporozhye|simferopol)/i;
     var COUNTRY_CHOICES = META.countryChoices;
     var EXTRA_COUNTRY_LABELS = META.extraCountryLabels;
     var RAIL_CHOICES = META.railChoices;
@@ -215,18 +223,107 @@
       if (!m) return null;
       return Number(m[1]) * 60 + Number(m[2]);
     }
+    function normalizeHmToken(raw, isEnd, normFrom) {
+      if (typeof raw !== 'string') return null;
+      var s = raw.trim();
+      if (!s) return null;
+      var pad2 = function (n) { return n < 10 ? '0' + String(n) : String(n); };
+      var hm = /^(\d{1,2})[:.-](\d{2})$/.exec(s);
+      if (hm) {
+        var hh = Number(hm[1]);
+        var mm = Number(hm[2]);
+        if (isEnd && hh === 24 && mm === 0) return '24:00';
+        if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+          var tok = pad2(hh) + ':' + pad2(mm);
+          if (isEnd && tok === '00:00' && normFrom !== undefined && normFrom !== null && normFrom !== '24:00') return '24:00';
+          return tok;
+        }
+        return null;
+      }
+      var hOnly = /^(\d{1,2})$/.exec(s);
+      if (hOnly) {
+        var h2 = Number(hOnly[1]);
+        if (isEnd && h2 === 24) return '24:00';
+        if (h2 >= 0 && h2 <= 23) {
+          var tok2 = pad2(h2) + ':00';
+          if (isEnd && tok2 === '00:00' && normFrom !== undefined && normFrom !== null && normFrom !== '24:00') return '24:00';
+          return tok2;
+        }
+      }
+      return null;
+    }
+    function normalizeHoursPair(val) {
+      if (!val || typeof val !== 'object' || Array.isArray(val)) return null;
+      var f = normalizeHmToken(val.from, false);
+      var t = normalizeHmToken(val.to, true, f);
+      if (f === null || t === null || f === t) return null;
+      return { from: f, to: t };
+    }
     function isHoursWindow(val) {
-      return Boolean(
-        val && typeof val === 'object' && !Array.isArray(val)
-        && typeof val.from === 'string' && val.from.trim().length > 0
-        && typeof val.to === 'string' && val.to.trim().length > 0
-      );
+      return normalizeHoursPair(val) !== null;
     }
     function isFullDayWindow(val) {
-      return isHoursWindow(val) && val.from.trim() === '00:00' && val.to.trim() === '24:00';
+      var p = normalizeHoursPair(val);
+      return Boolean(p && p.from === '00:00' && p.to === '24:00');
     }
     function hoursWindowsEqual(a, b) {
-      return isHoursWindow(a) && isHoursWindow(b) && a.from.trim() === b.from.trim() && a.to.trim() === b.to.trim();
+      var pa = normalizeHoursPair(a);
+      var pb = normalizeHoursPair(b);
+      return Boolean(pa && pb && pa.from === pb.from && pa.to === pb.to);
+    }
+    function isValidClientTimezone(val) {
+      if (typeof val !== 'string') return false;
+      var s = val.trim();
+      if (!s || FORBIDDEN_UA_TZ_RE.test(s) || !/^[A-Za-z0-9_+-]+(?:\/[A-Za-z0-9_+-]+){0,2}$/.test(s)) return false;
+      if (typeof Intl === 'object' && Intl && typeof Intl.DateTimeFormat === 'function') {
+        try {
+          new Intl.DateTimeFormat('en-US', { timeZone: s });
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+      return true;
+    }
+    function normalizeClientTimezoneInput(raw) {
+      if (typeof raw !== 'string') return null;
+      var trimmed = raw.trim();
+      if (!trimmed) return null;
+      var compact = trimmed.replace(/\s+/g, ' ').toLowerCase().replace(/\s*([+-])\s*/g, '$1');
+      if (FORBIDDEN_UA_TZ_RE.test(compact)) return null;
+      var mapped = hasOwn(TIMEZONE_ALIASES, compact) ? TIMEZONE_ALIASES[compact] : trimmed;
+      return isValidClientTimezone(mapped) ? mapped : null;
+    }
+    function normalizeClientStopList(raw) {
+      var items = Array.isArray(raw) ? raw : (typeof raw === 'string' ? [raw] : []);
+      var seen = Object.create(null);
+      var out = [];
+      items.forEach(function (entry) {
+        if (typeof entry !== 'string') return;
+        entry.split(/[,;\n]+/).forEach(function (seg) {
+          var cleaned = seg.trim().toLowerCase()
+            .replace(/^[\s"'«»—–-]+|[\s"'«»—–-]+$/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (cleaned.length < 2) return;
+          var rem = cleaned;
+          while (rem.length > 80) {
+            var cut = rem.lastIndexOf(' ', 80);
+            if (cut < 2) cut = 80;
+            var head = rem.slice(0, cut).trim();
+            if (head.length >= 2 && !seen[head] && out.length < 64) {
+              seen[head] = 1;
+              out.push(head);
+            }
+            rem = rem.slice(cut).trim();
+          }
+          if (rem.length >= 2 && !seen[rem] && out.length < 64) {
+            seen[rem] = 1;
+            out.push(rem);
+          }
+        });
+      });
+      return out;
     }
     function computeWorksEarlyMorning(worksNight247, weekdayHours) {
       if (worksNight247 === true) return true;
@@ -392,8 +489,7 @@
       }
       if (typeof val === 'boolean') return val ? 'Да' : 'Нет';
       if (field === 'timezone' && typeof val === 'string') {
-        var tz = TIMEZONE_CHOICES.find(function (x) { return x.v === val; });
-        return tz ? tz.l : val;
+        return formatTimezoneLabel(val);
       }
       if (field === 'speed_mode') {
         var s = SPEED_CHOICES.find(function (x) { return x.v === val; });
@@ -619,6 +715,10 @@
         }
       } else {
         state.values.cash_mode = state.cashOnlyMode ? 'cash_only' : 'cash_and_noncash';
+        if (state.cashOnlyMode) {
+          state.values.sbp_only_no_cards = false;
+          delete state.invalid.sbp_only_no_cards;
+        }
         if (Array.isArray(state.values.fiat_rails) && state.values.fiat_rails.indexOf('cash') < 0) {
           state.values.fiat_rails = state.values.fiat_rails.concat(['cash']);
         }
@@ -721,6 +821,7 @@
       var ruOnly = isRuOnlyCountries(countries);
       if (field === 'allow_foreign_fiat_on_ru' && ruOnly) return true;
       if (field === 'sbp_only_no_cards') {
+        if (state.values.cash_mode === 'cash_only') return true;
         if (countries.length > 0 && countries.indexOf('RU') < 0) return true;
         if (rails.length > 0 && (rails.indexOf('sbp') < 0 || hasCardRail(rails))) return true;
       }
@@ -777,6 +878,9 @@
       }
       if (field === 'weekday_hours') {
         return isHoursWindow(state.values.weekday_hours);
+      }
+      if (field === 'timezone') {
+        return isValidClientTimezone(state.values.timezone);
       }
       if (field === 'allow_foreign_fiat_on_ru') {
         return state.foreignBankMode !== null || typeof state.values.allow_foreign_fiat_on_ru === 'boolean';
@@ -978,6 +1082,13 @@
           cashOnlyBtn.addEventListener('click', function () {
             state.cashOnlyMode = !state.cashOnlyMode;
             state.values.cash_mode = state.cashOnlyMode ? 'cash_only' : 'cash_and_noncash';
+            if (state.cashOnlyMode) {
+              state.values.sbp_only_no_cards = false;
+              delete state.invalid.sbp_only_no_cards;
+            } else {
+              clearUnprefilledDependent('sbp_only_no_cards');
+            }
+            delete state.invalid.cash_mode;
             render();
           });
           subRow.appendChild(cashOnlyBtn);
@@ -1142,31 +1253,44 @@
         var wdPair = el('div', { className: 'time-pair' });
         var wdFromInp = el('input', { type: 'text', placeholder: 'С какого часа (напр. 09:00)', value: (cur && cur.from) || '' });
         var wdToInp = el('input', { type: 'text', placeholder: 'До какого часа (напр. 23:00)', value: (cur && cur.to) || '' });
-        function syncWeekdayHours() {
-          var f = wdFromInp.value.trim();
-          var t = wdToInp.value.trim();
-          if (f && t) {
-            state.values.weekday_hours = { from: f, to: t };
-            if (!(f === '00:00' && t === '24:00')) {
+        function syncWeekdayHours(shouldRender) {
+          var rawF = wdFromInp.value.trim();
+          var rawT = wdToInp.value.trim();
+          var normF = rawF ? normalizeHmToken(rawF, false) : null;
+          var normT = rawT ? normalizeHmToken(rawT, true, normF) : null;
+          if (normF !== null && normT !== null && normF !== normT) {
+            state.values.weekday_hours = { from: normF, to: normT };
+            var didSwitchOff247 = false;
+            if (!(normF === '00:00' && normT === '24:00')) {
               var was247 = state.values.works_night_24_7 === true;
               state.values.works_night_24_7 = false;
               if (was247) {
                 resetAuto247Stubs(true);
-                render();
+                didSwitchOff247 = true;
               }
             }
             if ((state.weekendMode === 'same_as_weekday' || state.weekendSameAsWeekday) && state.values.weekend_open !== false) {
-              state.values.weekend_hours = { from: f, to: t };
+              state.values.weekend_hours = { from: normF, to: normT };
             }
             delete state.invalid.weekday_hours;
+            if (shouldRender) {
+              wdFromInp.value = normF;
+              wdToInp.value = normT;
+              render();
+            } else if (didSwitchOff247) {
+              render();
+            }
           } else {
             delete state.values.weekday_hours;
+            if (rawF || rawT) state.invalid.weekday_hours = 1;
+            else delete state.invalid.weekday_hours;
+            if (shouldRender) render();
           }
         }
-        wdFromInp.addEventListener('input', syncWeekdayHours);
-        wdFromInp.addEventListener('change', syncWeekdayHours);
-        wdToInp.addEventListener('input', syncWeekdayHours);
-        wdToInp.addEventListener('change', syncWeekdayHours);
+        wdFromInp.addEventListener('input', function () { syncWeekdayHours(false); });
+        wdFromInp.addEventListener('change', function () { syncWeekdayHours(true); });
+        wdToInp.addEventListener('input', function () { syncWeekdayHours(false); });
+        wdToInp.addEventListener('change', function () { syncWeekdayHours(true); });
         wdPair.appendChild(wdFromInp);
         wdPair.appendChild(wdToInp);
         box.appendChild(wdPair);
@@ -1254,23 +1378,33 @@
           var wePair = el('div', { className: 'time-pair' });
           var weFromInp = el('input', { type: 'text', placeholder: 'С какого часа (напр. 10:00)', value: (isHoursWindow(cur) && cur.from) || '' });
           var weToInp = el('input', { type: 'text', placeholder: 'До какого часа (напр. 18:00)', value: (isHoursWindow(cur) && cur.to) || '' });
-          function syncWeekendHours() {
-            var f = weFromInp.value.trim();
-            var t = weToInp.value.trim();
-            if (f && t) {
+          function syncWeekendHours(shouldRender) {
+            var rawF = weFromInp.value.trim();
+            var rawT = weToInp.value.trim();
+            var normF = rawF ? normalizeHmToken(rawF, false) : null;
+            var normT = rawT ? normalizeHmToken(rawT, true, normF) : null;
+            if (normF !== null && normT !== null && normF !== normT) {
               state.values.weekend_open = true;
-              state.values.weekend_hours = { from: f, to: t };
+              state.values.weekend_hours = { from: normF, to: normT };
               state.weekendMode = 'shortened_custom';
               state.weekendSameAsWeekday = false;
               delete state.invalid.weekend_hours;
+              if (shouldRender) {
+                weFromInp.value = normF;
+                weToInp.value = normT;
+                render();
+              }
             } else {
               delete state.values.weekend_hours;
+              if (rawF || rawT) state.invalid.weekend_hours = 1;
+              else delete state.invalid.weekend_hours;
+              if (shouldRender) render();
             }
           }
-          weFromInp.addEventListener('input', syncWeekendHours);
-          weFromInp.addEventListener('change', syncWeekendHours);
-          weToInp.addEventListener('input', syncWeekendHours);
-          weToInp.addEventListener('change', syncWeekendHours);
+          weFromInp.addEventListener('input', function () { syncWeekendHours(false); });
+          weFromInp.addEventListener('change', function () { syncWeekendHours(true); });
+          weToInp.addEventListener('input', function () { syncWeekendHours(false); });
+          weToInp.addEventListener('change', function () { syncWeekendHours(true); });
           wePair.appendChild(weFromInp);
           wePair.appendChild(weToInp);
           box.appendChild(wePair);
@@ -1330,24 +1464,34 @@
         });
         box.appendChild(tzChips);
         var isPresetTz = typeof cur === 'string' && TIMEZONE_CHOICES.some(function (opt) { return opt.v === cur; });
+        var tzDisplayVal = (typeof cur === 'string' && !isPresetTz) ? formatTimezoneLabel(cur) : '';
         var tzRow = el('div', { className: 'row' });
         var tzInp = el('input', {
           type: 'text',
           placeholder: 'Другой часовой пояс (по необходимости)',
-          value: (typeof cur === 'string' && !isPresetTz) ? cur : ''
+          value: tzDisplayVal
         });
-        function syncTz() {
+        function syncTz(shouldRender) {
           var v = tzInp.value.trim();
-          if (v) {
-            state.values[field] = v;
+          if (!v) {
+            delete state.values[field];
+            delete state.invalid[field];
+            if (shouldRender) render();
+            return;
+          }
+          var normTz = normalizeClientTimezoneInput(v);
+          if (normTz) {
+            state.values[field] = normTz;
             state.autoTimezone247 = false;
             delete state.invalid[field];
           } else {
             delete state.values[field];
+            state.invalid[field] = 1;
           }
+          if (shouldRender) render();
         }
-        tzInp.addEventListener('input', syncTz);
-        tzInp.addEventListener('change', syncTz);
+        tzInp.addEventListener('input', function () { syncTz(false); });
+        tzInp.addEventListener('change', function () { syncTz(true); });
         tzRow.appendChild(tzInp);
         box.appendChild(tzRow);
         return box;
@@ -1365,9 +1509,8 @@
           : 'Например: арбитраж, перепродажа (или оставьте пустым)',
         value: displayList.join(', ')
       });
-      function syncList() {
-        var parts = inp.value.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
-        var uniqueParts = Array.from(new Set(parts));
+      function syncList(shouldNormalizeUi) {
+        var uniqueParts = normalizeClientStopList(inp.value);
         if (field === 'banned_topics_stems') {
           state.manualBannedStems = uniqueParts;
           state.values.banned_topics_stems = computeEffectiveBannedStems();
@@ -1375,9 +1518,12 @@
           state.values[field] = uniqueParts;
         }
         delete state.invalid[field];
+        if (shouldNormalizeUi) {
+          inp.value = uniqueParts.join(', ');
+        }
       }
-      inp.addEventListener('input', syncList);
-      inp.addEventListener('change', syncList);
+      inp.addEventListener('input', function () { syncList(false); });
+      inp.addEventListener('change', function () { syncList(true); });
       row.appendChild(inp);
       box.appendChild(row);
       return box;
@@ -1420,6 +1566,21 @@
       Object.keys(state.values).forEach(function (k) {
         if (hasOwn(META.fields, k) && state.values[k] !== undefined) answers[k] = state.values[k];
       });
+      if (answers.weekday_hours !== undefined) {
+        var normWd = normalizeHoursPair(answers.weekday_hours);
+        if (normWd) answers.weekday_hours = normWd;
+      }
+      if (answers.weekend_hours !== undefined && answers.weekend_hours !== null) {
+        var normWe = normalizeHoursPair(answers.weekend_hours);
+        if (normWe) answers.weekend_hours = normWe;
+      }
+      if (typeof answers.timezone === 'string') {
+        var normAnsTz = normalizeClientTimezoneInput(answers.timezone);
+        if (normAnsTz) answers.timezone = normAnsTz;
+      }
+      if (Array.isArray(answers.forbidden_banks_or_psps)) {
+        answers.forbidden_banks_or_psps = normalizeClientStopList(answers.forbidden_banks_or_psps);
+      }
 
       // Block 1 auto-fill.
       if (answers.speed_mode === 'fast_auto') {
@@ -1469,7 +1630,10 @@
       ) {
         answers.fiat_rails = answers.fiat_rails.concat(['cash']);
       }
-      answers.banned_topics_stems = computeEffectiveBannedStems();
+      answers.banned_topics_stems = Array.from(new Set(normalizeClientStopList(computeEffectiveBannedStems())));
+      if (answers.cash_mode === 'cash_only') {
+        answers.sbp_only_no_cards = false;
+      }
 
       // Block 3 auto-fill.
       if (answers.flow_mode === 'crypto_only') {

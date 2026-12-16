@@ -113,9 +113,9 @@
     }
     .chip.active { background: var(--btn); color: var(--btn-text); border-color: transparent; }
     .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
-    input[type="text"], input[type="number"], input[type="time"] {
-      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 14px;
+    input[type="text"], input[type="number"], input[type="time"], select {
+      width: 100%; padding: 10px 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 16px; min-height: 42px;
     }
     .time-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 8px; }
     .status-box {
@@ -156,6 +156,10 @@
     if (isInTelegram) {
       try { tg.ready(); tg.expand(); } catch (_) {}
     }
+    var isMobileViewport = Boolean(
+      (tg && (tg.platform === 'ios' || tg.platform === 'android' || tg.platform === 'android_x'))
+      || (typeof navigator !== 'undefined' && navigator && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || ''))
+    );
 
     function hasOwn(obj, key) {
       return Boolean(obj && Object.prototype.hasOwnProperty.call(obj, key));
@@ -598,9 +602,21 @@
       cashFormat: null,
       cashOnlyMode: false,
       manualBannedStems: [],
+      drafts: {
+        wdFrom: '',
+        wdTo: '',
+        weFrom: '',
+        weTo: '',
+        ageRaw: '',
+        tzRaw: '',
+        forbiddenBanksRaw: '',
+        bannedStemsRaw: ''
+      },
+      keyboardOpen: false,
       status: null,
       submitting: false
     };
+    var blurTimer = null;
 
     var prefilledSet = Object.create(null);
     var prefilledList = [];
@@ -663,6 +679,115 @@
     if (state.values.banned_topics_stems === undefined) state.values.banned_topics_stems = [];
     if (Array.isArray(state.values.banned_topics_stems)) {
       state.manualBannedStems = state.values.banned_topics_stems.slice();
+    }
+
+    var initWd = normalizeHoursPair(state.values.weekday_hours);
+    if (initWd) {
+      state.drafts.wdFrom = initWd.from;
+      state.drafts.wdTo = initWd.to;
+    }
+    var initWe = state.values.weekend_open !== false ? normalizeHoursPair(state.values.weekend_hours) : null;
+    if (initWe) {
+      state.drafts.weFrom = initWe.from;
+      state.drafts.weTo = initWe.to;
+    }
+    if (
+      typeof state.values.service_age_months === 'number'
+      && !AGE_CHOICES.some(function (opt) { return opt.v === state.values.service_age_months; })
+    ) {
+      state.drafts.ageRaw = String(state.values.service_age_months);
+    }
+    if (
+      typeof state.values.timezone === 'string'
+      && !TIMEZONE_CHOICES.some(function (opt) { return opt.v === state.values.timezone; })
+    ) {
+      state.drafts.tzRaw = formatTimezoneLabel(state.values.timezone);
+    }
+    state.drafts.forbiddenBanksRaw = (Array.isArray(state.values.forbidden_banks_or_psps) ? state.values.forbidden_banks_or_psps : []).join(', ');
+    state.drafts.bannedStemsRaw = (state.manualBannedStems || []).join(', ');
+
+    function clearBlurTimer() {
+      if (blurTimer !== null) {
+        if (typeof clearTimeout === 'function') {
+          try { clearTimeout(blurTimer); } catch (_) {}
+        }
+        blurTimer = null;
+      }
+    }
+
+    function bindKeyboardFocusGuard(controlNode) {
+      if (!controlNode || typeof controlNode.addEventListener !== 'function') return controlNode;
+      if (String(controlNode.tagName || '').toUpperCase() === 'INPUT') {
+        controlNode.addEventListener('keydown', function (ev) {
+          if (ev && ev.key === 'Enter' && typeof controlNode.blur === 'function') {
+            controlNode.blur();
+          }
+        });
+      }
+      controlNode.addEventListener('focus', function () {
+        if (!isMobileViewport) return;
+        clearBlurTimer();
+        state.keyboardOpen = true;
+        updateMainButton();
+      });
+      controlNode.addEventListener('blur', function () {
+        if (!isMobileViewport) return;
+        clearBlurTimer();
+        var finishBlur = function () {
+          blurTimer = null;
+          var ae = (document && document.activeElement) ? document.activeElement : null;
+          var activeTag = (ae && ae.tagName) ? String(ae.tagName).toUpperCase() : '';
+          if (activeTag !== 'INPUT' && activeTag !== 'SELECT' && activeTag !== 'TEXTAREA') {
+            state.keyboardOpen = false;
+            updateMainButton();
+          }
+        };
+        if (typeof setTimeout === 'function') {
+          blurTimer = setTimeout(finishBlur, 120);
+        } else {
+          finishBlur();
+        }
+      });
+      return controlNode;
+    }
+
+    function buildHoursSelect(isEnd, selectedVal) {
+      var target = typeof selectedVal === 'string' ? selectedVal.trim() : '';
+      var pad2 = function (n) { return n < 10 ? '0' + String(n) : String(n); };
+      var slots = [];
+      if (!isEnd) {
+        for (var m = 0; m < 1440; m += 30) {
+          var tok = pad2(Math.floor(m / 60)) + ':' + pad2(m % 60);
+          slots.push({ m: m, v: tok, l: tok });
+        }
+      } else {
+        for (var m2 = 30; m2 < 1440; m2 += 30) {
+          var tok2 = pad2(Math.floor(m2 / 60)) + ':' + pad2(m2 % 60);
+          slots.push({ m: m2, v: tok2, l: tok2 });
+        }
+        slots.push({ m: 1440, v: '24:00', l: '24:00 (00:00)' });
+      }
+      var targetMin = parseHmMinutes(target);
+      if (targetMin !== null && !slots.some(function (s) { return s.v === target; })) {
+        slots.push({ m: targetMin, v: target, l: target });
+        slots.sort(function (a, b) { return a.m - b.m; });
+      }
+      var sel = el('select');
+      sel.setAttribute('aria-label', isEnd ? 'До какого часа' : 'С какого часа');
+      var placeholderOpt = el('option', { value: '' }, isEnd ? 'До какого часа…' : 'С какого часа…');
+      sel.appendChild(placeholderOpt);
+      var hasSelected = false;
+      slots.forEach(function (item) {
+        var opt = el('option', { value: item.v }, item.l);
+        if (item.v === target) {
+          opt.selected = true;
+          hasSelected = true;
+        }
+        sel.appendChild(opt);
+      });
+      if (!hasSelected) placeholderOpt.selected = true;
+      sel.value = target || '';
+      return bindKeyboardFocusGuard(sel);
     }
 
     function computeEffectiveBannedStems() {
@@ -737,6 +862,10 @@
       state.values.weekend_open = true;
       state.values.weekday_hours = { from: '00:00', to: '24:00' };
       state.values.weekend_hours = { from: '00:00', to: '24:00' };
+      state.drafts.wdFrom = '00:00';
+      state.drafts.wdTo = '24:00';
+      state.drafts.weFrom = '00:00';
+      state.drafts.weTo = '24:00';
       state.weekendSameAsWeekday = false;
       state.weekendMode = null;
       if (!state.values.timezone) {
@@ -748,6 +877,9 @@
           state.autoTimezone247 = true;
         }
       }
+      if (state.autoTimezone247) {
+        state.drafts.tzRaw = '';
+      }
       delete state.invalid.works_night_24_7;
       delete state.invalid.timezone;
       delete state.invalid.weekday_hours;
@@ -757,6 +889,8 @@
     function resetAuto247Stubs(keepWeekday) {
       if (!keepWeekday && isFullDayWindow(state.values.weekday_hours)) {
         delete state.values.weekday_hours;
+        state.drafts.wdFrom = '';
+        state.drafts.wdTo = '';
       }
       if (isFullDayWindow(state.values.weekend_hours)) {
         delete state.values.weekend_hours;
@@ -768,7 +902,11 @@
       if (state.autoTimezone247) {
         delete state.values.timezone;
         state.autoTimezone247 = false;
+        state.drafts.tzRaw = '';
       }
+      var remWe = state.values.weekend_open !== false ? normalizeHoursPair(state.values.weekend_hours) : null;
+      state.drafts.weFrom = remWe ? remWe.from : '';
+      state.drafts.weTo = remWe ? remWe.to : '';
       state.weekendMode = deriveWeekendModeFromValues();
       state.weekendSameAsWeekday = state.weekendMode === 'same_as_weekday';
     }
@@ -1025,7 +1163,11 @@
           btn.addEventListener('click', function () {
             var prev = state.values[field];
             state.values[field] = opt.v;
-            if (field === 'weekend_open' && opt.v === false) state.values.weekend_hours = null;
+            if (field === 'weekend_open' && opt.v === false) {
+              state.values.weekend_hours = null;
+              state.drafts.weFrom = '';
+              state.drafts.weTo = '';
+            }
             if (field === 'works_night_24_7') {
               if (opt.v === true) {
                 apply247ScheduleValues();
@@ -1033,6 +1175,9 @@
                 resetAuto247Stubs(false);
                 if (typeof wire.tz === 'string' && wire.tz.trim() && !state.values.timezone) {
                   state.values.timezone = wire.tz.trim();
+                  state.drafts.tzRaw = TIMEZONE_CHOICES.some(function (o) { return o.v === state.values.timezone; })
+                    ? ''
+                    : formatTimezoneLabel(state.values.timezone);
                 }
               }
             }
@@ -1239,10 +1384,14 @@
           pb.addEventListener('click', function () {
             var was247 = state.values.works_night_24_7 === true;
             state.values.weekday_hours = { from: p.from, to: p.to };
+            state.drafts.wdFrom = p.from;
+            state.drafts.wdTo = p.to;
             state.values.works_night_24_7 = false;
             if (was247) resetAuto247Stubs(true);
             if ((state.weekendMode === 'same_as_weekday' || state.weekendSameAsWeekday) && state.values.weekend_open !== false) {
               state.values.weekend_hours = { from: p.from, to: p.to };
+              state.drafts.weFrom = p.from;
+              state.drafts.weTo = p.to;
             }
             delete state.invalid.weekday_hours;
             render();
@@ -1251,13 +1400,15 @@
         });
         box.appendChild(wdPresets);
         var wdPair = el('div', { className: 'time-pair' });
-        var wdFromInp = el('input', { type: 'text', placeholder: 'С какого часа (напр. 09:00)', value: (cur && cur.from) || '' });
-        var wdToInp = el('input', { type: 'text', placeholder: 'До какого часа (напр. 23:00)', value: (cur && cur.to) || '' });
+        var wdFromSel = buildHoursSelect(false, state.drafts.wdFrom);
+        var wdToSel = buildHoursSelect(true, state.drafts.wdTo);
         function syncWeekdayHours(shouldRender) {
-          var rawF = wdFromInp.value.trim();
-          var rawT = wdToInp.value.trim();
+          var rawF = wdFromSel.value.trim();
+          var rawT = wdToSel.value.trim();
           var normF = rawF ? normalizeHmToken(rawF, false) : null;
           var normT = rawT ? normalizeHmToken(rawT, true, normF) : null;
+          state.drafts.wdFrom = normF !== null ? normF : rawF;
+          state.drafts.wdTo = normT !== null ? normT : rawT;
           if (normF !== null && normT !== null && normF !== normT) {
             state.values.weekday_hours = { from: normF, to: normT };
             var didSwitchOff247 = false;
@@ -1271,15 +1422,20 @@
             }
             if ((state.weekendMode === 'same_as_weekday' || state.weekendSameAsWeekday) && state.values.weekend_open !== false) {
               state.values.weekend_hours = { from: normF, to: normT };
+              state.drafts.weFrom = normF;
+              state.drafts.weTo = normT;
             }
             delete state.invalid.weekday_hours;
             if (shouldRender) {
-              wdFromInp.value = normF;
-              wdToInp.value = normT;
+              wdFromSel.value = normF;
+              wdToSel.value = normT;
               render();
             } else if (didSwitchOff247) {
               render();
             }
+          } else if ((rawF && !rawT && normF !== null) || (!rawF && rawT && normT !== null)) {
+            delete state.values.weekday_hours;
+            delete state.invalid.weekday_hours;
           } else {
             delete state.values.weekday_hours;
             if (rawF || rawT) state.invalid.weekday_hours = 1;
@@ -1287,12 +1443,12 @@
             if (shouldRender) render();
           }
         }
-        wdFromInp.addEventListener('input', function () { syncWeekdayHours(false); });
-        wdFromInp.addEventListener('change', function () { syncWeekdayHours(true); });
-        wdToInp.addEventListener('input', function () { syncWeekdayHours(false); });
-        wdToInp.addEventListener('change', function () { syncWeekdayHours(true); });
-        wdPair.appendChild(wdFromInp);
-        wdPair.appendChild(wdToInp);
+        wdFromSel.addEventListener('input', function () { syncWeekdayHours(false); });
+        wdFromSel.addEventListener('change', function () { syncWeekdayHours(true); });
+        wdToSel.addEventListener('input', function () { syncWeekdayHours(false); });
+        wdToSel.addEventListener('change', function () { syncWeekdayHours(true); });
+        wdPair.appendChild(wdFromSel);
+        wdPair.appendChild(wdToSel);
         box.appendChild(wdPair);
         return box;
       }
@@ -1311,6 +1467,8 @@
           sameBtn.addEventListener('click', function () {
             state.values.weekend_open = true;
             state.values.weekend_hours = { from: wd.from.trim(), to: wd.to.trim() };
+            state.drafts.weFrom = wd.from.trim();
+            state.drafts.weTo = wd.to.trim();
             state.weekendMode = 'same_as_weekday';
             state.weekendSameAsWeekday = true;
             delete state.invalid.weekend_hours;
@@ -1331,6 +1489,14 @@
           state.values.weekend_open = true;
           if (state.values.weekend_hours === null || hoursWindowsEqual(state.values.weekend_hours, wd)) {
             delete state.values.weekend_hours;
+            state.drafts.weFrom = '';
+            state.drafts.weTo = '';
+          } else {
+            var curWeNorm = normalizeHoursPair(state.values.weekend_hours);
+            if (curWeNorm) {
+              state.drafts.weFrom = curWeNorm.from;
+              state.drafts.weTo = curWeNorm.to;
+            }
           }
           delete state.invalid.weekend_hours;
           render();
@@ -1346,6 +1512,8 @@
         closedBtn.addEventListener('click', function () {
           state.values.weekend_open = false;
           state.values.weekend_hours = null;
+          state.drafts.weFrom = '';
+          state.drafts.weTo = '';
           state.weekendMode = 'closed';
           state.weekendSameAsWeekday = false;
           delete state.invalid.weekend_hours;
@@ -1367,6 +1535,8 @@
             pb.addEventListener('click', function () {
               state.values.weekend_open = true;
               state.values.weekend_hours = { from: p.from, to: p.to };
+              state.drafts.weFrom = p.from;
+              state.drafts.weTo = p.to;
               state.weekendMode = 'shortened_custom';
               state.weekendSameAsWeekday = false;
               delete state.invalid.weekend_hours;
@@ -1376,13 +1546,15 @@
           });
           box.appendChild(wePresets);
           var wePair = el('div', { className: 'time-pair' });
-          var weFromInp = el('input', { type: 'text', placeholder: 'С какого часа (напр. 10:00)', value: (isHoursWindow(cur) && cur.from) || '' });
-          var weToInp = el('input', { type: 'text', placeholder: 'До какого часа (напр. 18:00)', value: (isHoursWindow(cur) && cur.to) || '' });
+          var weFromSel = buildHoursSelect(false, state.drafts.weFrom);
+          var weToSel = buildHoursSelect(true, state.drafts.weTo);
           function syncWeekendHours(shouldRender) {
-            var rawF = weFromInp.value.trim();
-            var rawT = weToInp.value.trim();
+            var rawF = weFromSel.value.trim();
+            var rawT = weToSel.value.trim();
             var normF = rawF ? normalizeHmToken(rawF, false) : null;
             var normT = rawT ? normalizeHmToken(rawT, true, normF) : null;
+            state.drafts.weFrom = normF !== null ? normF : rawF;
+            state.drafts.weTo = normT !== null ? normT : rawT;
             if (normF !== null && normT !== null && normF !== normT) {
               state.values.weekend_open = true;
               state.values.weekend_hours = { from: normF, to: normT };
@@ -1390,10 +1562,13 @@
               state.weekendSameAsWeekday = false;
               delete state.invalid.weekend_hours;
               if (shouldRender) {
-                weFromInp.value = normF;
-                weToInp.value = normT;
+                weFromSel.value = normF;
+                weToSel.value = normT;
                 render();
               }
+            } else if ((rawF && !rawT && normF !== null) || (!rawF && rawT && normT !== null)) {
+              delete state.values.weekend_hours;
+              delete state.invalid.weekend_hours;
             } else {
               delete state.values.weekend_hours;
               if (rawF || rawT) state.invalid.weekend_hours = 1;
@@ -1401,12 +1576,12 @@
               if (shouldRender) render();
             }
           }
-          weFromInp.addEventListener('input', function () { syncWeekendHours(false); });
-          weFromInp.addEventListener('change', function () { syncWeekendHours(true); });
-          weToInp.addEventListener('input', function () { syncWeekendHours(false); });
-          weToInp.addEventListener('change', function () { syncWeekendHours(true); });
-          wePair.appendChild(weFromInp);
-          wePair.appendChild(weToInp);
+          weFromSel.addEventListener('input', function () { syncWeekendHours(false); });
+          weFromSel.addEventListener('change', function () { syncWeekendHours(true); });
+          weToSel.addEventListener('input', function () { syncWeekendHours(false); });
+          weToSel.addEventListener('change', function () { syncWeekendHours(true); });
+          wePair.appendChild(weFromSel);
+          wePair.appendChild(weToSel);
           box.appendChild(wePair);
         }
         return box;
@@ -1418,16 +1593,24 @@
           var ab = el('button', { type: 'button', className: 'chip' + (cur === opt.v ? ' active' : '') }, opt.l);
           ab.addEventListener('click', function () {
             state.values[field] = opt.v;
+            state.drafts.ageRaw = '';
             delete state.invalid[field];
             render();
           });
           ageChips.appendChild(ab);
         });
         box.appendChild(ageChips);
-        var isPresetAge = typeof cur === 'number' && AGE_CHOICES.some(function (opt) { return opt.v === cur; });
         var numRow = el('div', { className: 'row' });
-        var numInp = el('input', { type: 'number', placeholder: 'Или укажите число месяцев', value: (typeof cur === 'number' && !isPresetAge) ? String(cur) : '' });
+        var numInp = el('input', {
+          type: 'number',
+          inputmode: 'numeric',
+          enterkeyhint: 'done',
+          placeholder: 'Или укажите число месяцев',
+          value: state.drafts.ageRaw
+        });
+        bindKeyboardFocusGuard(numInp);
         function syncAge() {
+          state.drafts.ageRaw = numInp.value;
           var raw = numInp.value.trim();
           if (raw === '') {
             delete state.values[field];
@@ -1457,33 +1640,41 @@
           tb.addEventListener('click', function () {
             state.values[field] = opt.v;
             state.autoTimezone247 = false;
+            state.drafts.tzRaw = '';
             delete state.invalid[field];
             render();
           });
           tzChips.appendChild(tb);
         });
         box.appendChild(tzChips);
-        var isPresetTz = typeof cur === 'string' && TIMEZONE_CHOICES.some(function (opt) { return opt.v === cur; });
-        var tzDisplayVal = (typeof cur === 'string' && !isPresetTz) ? formatTimezoneLabel(cur) : '';
         var tzRow = el('div', { className: 'row' });
         var tzInp = el('input', {
           type: 'text',
+          enterkeyhint: 'done',
           placeholder: 'Другой часовой пояс (по необходимости)',
-          value: tzDisplayVal
+          value: state.drafts.tzRaw
         });
+        bindKeyboardFocusGuard(tzInp);
         function syncTz(shouldRender) {
           var v = tzInp.value.trim();
           if (!v) {
+            state.drafts.tzRaw = '';
             delete state.values[field];
             delete state.invalid[field];
             if (shouldRender) render();
             return;
           }
+          state.drafts.tzRaw = tzInp.value;
           var normTz = normalizeClientTimezoneInput(v);
           if (normTz) {
             state.values[field] = normTz;
             state.autoTimezone247 = false;
             delete state.invalid[field];
+            if (shouldRender) {
+              state.drafts.tzRaw = TIMEZONE_CHOICES.some(function (opt) { return opt.v === normTz; })
+                ? ''
+                : formatTimezoneLabel(normTz);
+            }
           } else {
             delete state.values[field];
             state.invalid[field] = 1;
@@ -1499,17 +1690,18 @@
 
       // Free-text comma-separated lists (forbidden_banks_or_psps, banned_topics_stems).
       var row = el('div', { className: 'row' });
-      var displayList = field === 'banned_topics_stems'
-        ? state.manualBannedStems
-        : (Array.isArray(cur) ? cur : []);
+      var listDraftKey = field === 'banned_topics_stems' ? 'bannedStemsRaw' : 'forbiddenBanksRaw';
       var inp = el('input', {
         type: 'text',
+        enterkeyhint: 'done',
         placeholder: field === 'forbidden_banks_or_psps'
           ? 'Например: сбер, тинькофф (или оставьте пустым)'
           : 'Например: арбитраж, перепродажа (или оставьте пустым)',
-        value: displayList.join(', ')
+        value: state.drafts[listDraftKey]
       });
+      bindKeyboardFocusGuard(inp);
       function syncList(shouldNormalizeUi) {
+        state.drafts[listDraftKey] = inp.value;
         var uniqueParts = normalizeClientStopList(inp.value);
         if (field === 'banned_topics_stems') {
           state.manualBannedStems = uniqueParts;
@@ -1519,7 +1711,9 @@
         }
         delete state.invalid[field];
         if (shouldNormalizeUi) {
-          inp.value = uniqueParts.join(', ');
+          var normalizedStr = uniqueParts.join(', ');
+          state.drafts[listDraftKey] = normalizedStr;
+          inp.value = normalizedStr;
         }
       }
       inp.addEventListener('input', function () { syncList(false); });
@@ -1828,6 +2022,13 @@
       var label = state.submitting ? 'Отправляем…' : 'Подтвердить и отправить анкету';
       fallbackBtn.textContent = label;
       fallbackBtn.disabled = state.submitting;
+      if (state.keyboardOpen && !state.submitting) {
+        if (isInTelegram && tg && tg.MainButton && typeof tg.MainButton.hide === 'function') {
+          tg.MainButton.hide();
+        }
+        footerBar.className = 'footer-bar hidden';
+        return;
+      }
       if (isInTelegram && tg && tg.MainButton) {
         tg.MainButton.setText(label);
         if (state.submitting) tg.MainButton.showProgress(); else tg.MainButton.hideProgress();
@@ -1868,6 +2069,8 @@
     }
 
     function render() {
+      clearBlurTimer();
+      state.keyboardOpen = false;
       app.textContent = '';
 
       // Header
